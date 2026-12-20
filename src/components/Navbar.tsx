@@ -28,7 +28,6 @@ const Navbar = () => {
         </Link>
         <Bell className="w-4 h-4 text-gray-600"/>
         <ShoppingCartIcon/>
-        <Link href="/login">Sign in</Link>
       </div>
     </nav>
   );

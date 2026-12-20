@@ -9,10 +9,9 @@ const products: ProductsType = [
   {
     id: 1,
     name: "Adidas CoreFit T-Shirt",
-    shortDescription:
-      "Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit.",
+    shortDescription: "Breathable everyday tee with a relaxed fit.",
     description:
-      "Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit. Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit. Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit.",
+      "A lightweight, breathable tee with a relaxed, true-to-size fit. Soft against the skin, easy to layer and comfortable for daily wear or light workouts.",
     price: 39.9,
     category: "t-shirts",
     sizes: ["s", "m", "l", "xl", "xxl"],
@@ -26,10 +25,9 @@ const products: ProductsType = [
   {
     id: 2,
     name: "Puma Ultra Warm Zip",
-    shortDescription:
-      "Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit.",
+    shortDescription: "Warm zip-up jacket for cool days.",
     description:
-      "Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit. Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit. Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit.",
+      "A warm zip-up jacket with a soft fleece lining and a full-length zipper. Easy to layer over a tee and comfortable for everyday wear in cooler weather.",
     price: 59.9,
     category: "jackets",
     sizes: ["s", "m", "l", "xl"],
@@ -39,10 +37,9 @@ const products: ProductsType = [
   {
     id: 3,
     name: "Nike Air Essentials Pullover",
-    shortDescription:
-      "Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit.",
+    shortDescription: "Soft pullover for everyday comfort.",
     description:
-      "Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit. Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit. Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit.",
+      "A soft pullover with a brushed interior and ribbed cuffs. Keeps you warm without bulk, whether you are commuting, training or relaxing.",
     price: 69.9,
     category: "jackets",
     sizes: ["s", "m", "l"],
@@ -56,10 +53,9 @@ const products: ProductsType = [
   {
     id: 4,
     name: "Nike Dri Flex T-Shirt",
-    shortDescription:
-      "Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit.",
+    shortDescription: "Quick-dry training tee.",
     description:
-      "Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit. Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit. Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit.",
+      "A quick-dry training tee that moves with you. The lightweight fabric wicks sweat and keeps you comfortable through workouts and warm days.",
     price: 29.9,
     category: "t-shirts",
     sizes: ["s", "m", "l"],
@@ -69,10 +65,9 @@ const products: ProductsType = [
   {
     id: 5,
     name: "Under Armour StormFleece",
-    shortDescription:
-      "Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit.",
+    shortDescription: "Water-resistant fleece for rainy days.",
     description:
-      "Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit. Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit. Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit.",
+      "A fleece jacket with a water-resistant finish for wet, windy days. The soft lining adds warmth while the fitted cuffs keep the cold out.",
     price: 49.9,
     category: "jackets",
     sizes: ["s", "m", "l"],
@@ -86,10 +81,9 @@ const products: ProductsType = [
   {
     id: 6,
     name: "Nike Air Max 270",
-    shortDescription:
-      "Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit.",
+    shortDescription: "Cushioned sneakers for all-day wear.",
     description:
-      "Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit. Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit. Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit.",
+      "Cushioned sneakers with a visible air unit in the heel for a comfortable step. A versatile everyday shoe that pairs with casual outfits.",
     price: 59.9,
     category: "shoes",
     sizes: ["40", "42", "43", "44"],
@@ -99,10 +93,9 @@ const products: ProductsType = [
   {
     id: 7,
     name: "Nike Ultraboost Pulse ",
-    shortDescription:
-      "Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit.",
+    shortDescription: "Responsive running shoes.",
     description:
-      "Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit. Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit. Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit.",
+      "Responsive running shoes with a cushioned midsole and a breathable knit upper. Built for daily runs and long walks.",
     price: 69.9,
     category: "shoes",
     sizes: ["40", "42", "43"],
@@ -112,10 +105,9 @@ const products: ProductsType = [
   {
     id: 8,
     name: "Levi’s Classic Denim",
-    shortDescription:
-      "Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit.",
+    shortDescription: "Classic straight-fit denim jacket.",
     description:
-      "Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit. Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit. Lorem ipsum dolor sit amet consect adipisicing elit lorem ipsum dolor sit.",
+      "A classic denim jacket with a straight fit and sturdy stitching. A timeless layer that goes with almost everything.",
     price: 59.9,
     category: "jackets",
     sizes: ["s", "m", "l"],

@@ -16,8 +16,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Trendlama - Best Clothes",
-  description: "Trendlama is the best place to find the best clothes",
+  title: "Trendlama: Online Clothing Store",
+  description:
+    "Browse t-shirts, jackets and shoes, filter by category and check out with a cart. A Next.js and TypeScript demo store.",
 };
 
 export default function RootLayout({
