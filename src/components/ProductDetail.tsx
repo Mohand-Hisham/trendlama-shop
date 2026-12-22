@@ -18,7 +18,9 @@ const ProductDetail = ({ product, reviews }: { product: Product; reviews: Review
   const router = useRouter();
   const params = useSearchParams();
   const color = getColor(product, params.get("color"));
-  const [size, setSize] = useState<string | null>(null);
+  const [size, setSize] = useState<string | null>(
+    product.sizes.length === 1 ? product.sizes[0] : null,
+  );
   const [quantity, setQuantity] = useState(1);
   const [needsSize, setNeedsSize] = useState(false);
   const sizes = useRef<HTMLDivElement>(null);

@@ -8,11 +8,13 @@ export const DEPARTMENTS: { id: Department; label: string; owner: string }[] = [
 
 export const CATEGORIES: { id: Category; label: string }[] = [
   { id: "t-shirts", label: "T-shirts" },
-  { id: "hoodies", label: "Hoodies and sweats" },
+  { id: "shirts", label: "Shirts and blouses" },
+  { id: "hoodies", label: "Hoodies and knitwear" },
   { id: "jackets", label: "Jackets and coats" },
-  { id: "trousers", label: "Trousers and jeans" },
-  { id: "dresses", label: "Dresses" },
+  { id: "trousers", label: "Trousers and skirts" },
+  { id: "dresses", label: "Dresses and jumpsuits" },
   { id: "shoes", label: "Shoes" },
+  { id: "accessories", label: "Accessories" },
 ];
 
 /** The dot shown next to each colour filter. */

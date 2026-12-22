@@ -1,4 +1,4 @@
-import { categoryLabel, CATEGORIES, COLORS, DEPARTMENTS } from "@/lib/labels";
+import { CATEGORIES, COLORS, DEPARTMENTS } from "@/lib/labels";
 import type { Category, Department, Product } from "@/types";
 
 export const SORTS = [
@@ -51,7 +51,8 @@ export const searchText = (product: Omit<Product, "stock">) =>
   [
     product.name,
     product.shortDescription,
-    categoryLabel(product.category),
+    // The id, not the label: "skirt" should not find every pair of trousers.
+    product.category,
     ...product.colors.flatMap((color) => [color.id, color.name]),
   ]
     .join(" ")
@@ -122,11 +123,15 @@ export type Options = {
 
 export type Found = { products: Product[]; total: number; options: Options };
 
+export const ONE_SIZE = "One size";
+
 const LETTERS = ["XS", "S", "M", "L", "XL", "XXL"];
-// Letters first, then ages such as "2-3Y", then shoe sizes.
+// Letters first, then months ("3-6M"), years ("2-3Y") and shoe sizes, and "One size" at the end.
 const sizeRank = (size: string) => {
   const index = LETTERS.indexOf(size);
-  return index === -1 ? 100 + parseInt(size, 10) : index;
+  if (index !== -1) return index;
+  if (size === ONE_SIZE) return 200;
+  return (/\dM$/.test(size) ? 50 : 100) + parseInt(size, 10);
 };
 export const sortSizes = (sizes: string[]) =>
   [...new Set(sizes)].sort((a, b) => sizeRank(a) - sizeRank(b));

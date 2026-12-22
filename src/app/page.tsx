@@ -7,14 +7,16 @@ import { products } from "@/data/products";
 import { shop } from "@/server/shop";
 
 // One product photo for each department and category tile.
-const FOR = { women: "Tropical Shift Dress", men: "Two-Tone Gilet", kids: "Dino Time Tee" };
+const FOR = { women: "Satin Wrap Dress", men: "Soft Wool Coat", kids: "Dotted Cotton Blouse" };
 const COVERS = {
-  "t-shirts": "Rugby Stripe Tee",
-  hoodies: "Bold Hoodie",
-  jackets: "Biker Jacket",
-  trousers: "Flared Jeans",
-  dresses: "Palm Leaf Dress",
-  shoes: "Platform Heels",
+  "t-shirts": "Studio Print Tee",
+  shirts: "Oxford Shirt",
+  hoodies: "Tangerine Sweatshirt",
+  jackets: "Suede Trucker Jacket",
+  trousers: "Wide-Leg Jeans",
+  dresses: "Garden Party Dress",
+  shoes: "Suede Brogues",
+  accessories: "Teal Handbag",
 };
 const cover = (name: string) => products.find((product) => product.name === name)!.colors[0].image;
 
@@ -28,9 +30,9 @@ export default async function HomePage() {
 
   return (
     <>
-      <section className="overflow-hidden bg-sun">
-        <div className="wrap relative grid items-center gap-2 py-10 md:grid-cols-[1.1fr_1fr] md:py-14">
-          <div className="relative z-10">
+      <section className="relative bg-sun">
+        <div className="wrap grid grid-cols-1 md:min-h-[36rem] md:grid-cols-[1.1fr_1fr] md:items-center">
+          <div className="relative z-10 py-10 md:py-14">
             <h1 className="font-display text-[clamp(4rem,10.5vw,9.25rem)] leading-[0.95] uppercase">
               Show your style
             </h1>
@@ -50,13 +52,13 @@ export default async function HomePage() {
             </div>
           </div>
           <Image
-            src="/hero.webp"
-            alt="Yellow high-top trainer with a navy sole"
-            width={706}
-            height={576}
+            src="/hero-yellow.webp"
+            alt="A bright yellow hoodie and joggers against a clear blue sky"
+            width={1400}
+            height={1400}
             priority
-            sizes="(min-width: 768px) 50vw, 90vw"
-            className="mx-auto w-[min(92%,30rem)] md:-ml-[12%] md:w-[112%] md:max-w-none"
+            sizes="(min-width: 768px) 46vw, 100vw"
+            className="-mx-4 aspect-[5/4] w-[calc(100%+2rem)] sm:-mx-8 sm:w-[calc(100%+4rem)] max-w-none object-cover object-top md:absolute md:inset-y-0 md:right-0 md:left-auto md:mx-0 md:aspect-auto md:h-full md:w-[46%]"
           />
         </div>
       </section>
@@ -86,9 +88,10 @@ export default async function HomePage() {
                 alt=""
                 fill
                 sizes="(min-width: 640px) 33vw, 100vw"
-                className="object-contain object-right transition-transform duration-300 group-hover:scale-105 sm:object-top sm:pb-[clamp(3.5rem,8vw,7rem)]"
+                className="object-cover object-[50%_25%] transition-transform duration-300 group-hover:scale-105"
               />
-              <span className="absolute bottom-3 left-4 font-display text-[clamp(3.5rem,8vw,7rem)] leading-none uppercase sm:bottom-4 sm:left-5">
+              <span className="absolute inset-0 bg-linear-to-t from-black/65 via-black/10 via-45% to-transparent" />
+              <span className="absolute bottom-3 left-4 font-display text-[clamp(3.5rem,8vw,7rem)] leading-none text-white uppercase sm:bottom-4 sm:left-5">
                 {label}
               </span>
             </Link>
@@ -108,22 +111,22 @@ export default async function HomePage() {
 
       <section className="wrap pb-16">
         <h2 className="mb-6 text-3xl font-medium tracking-tight">Shop by category</h2>
-        <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
           {CATEGORIES.map(({ id, label }) => {
             return (
               <Link
                 key={id}
                 href={`/products?category=${id}`}
-                className="group relative aspect-square overflow-hidden bg-cloud"
+                className="group relative aspect-[4/5] overflow-hidden bg-cloud"
               >
                 <Image
                   src={cover(COVERS[id])}
                   alt=""
                   fill
-                  sizes="(min-width: 1024px) 33vw, 50vw"
+                  sizes="(min-width: 1024px) 25vw, 50vw"
                   className="object-cover transition-transform duration-300 group-hover:scale-105"
                 />
-                <span className="absolute bottom-3 left-3 rounded-full bg-white px-5 py-2.5 font-medium sm:bottom-5 sm:left-5">
+                <span className="absolute bottom-3 left-3 rounded-full bg-white px-3 py-2 text-[0.8125rem] font-medium sm:bottom-4 sm:left-4 sm:px-5 sm:py-2.5 sm:text-base">
                   {label}
                 </span>
               </Link>

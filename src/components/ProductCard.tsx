@@ -68,7 +68,7 @@ const ProductCard = ({ product, showColors }: { product: Product; showColors: st
             </div>
           ) : (
             <button
-              onClick={() => setChoosing(true)}
+              onClick={() => (product.sizes.length === 1 ? quickAdd(sizes[0]) : setChoosing(true))}
               disabled={!sizes.length}
               aria-label={sizes.length ? `Quick add ${product.name}` : undefined}
               className="btn btn-soft min-h-11 px-5 text-sm"

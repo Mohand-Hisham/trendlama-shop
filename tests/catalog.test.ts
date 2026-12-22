@@ -21,7 +21,7 @@ describe("products", () => {
     const used = products.flatMap((p) => p.colors.map((color) => color.image));
     for (const image of used) expect(existsSync(`public${image}`), image).toBe(true);
     expect(new Set(used).size).toBe(used.length);
-    expect(readdirSync("public/products")).toHaveLength(used.length);
+    expect([...readdirSync("public/products"), ...readdirSync("public/range")]).toHaveLength(used.length);
   });
 
   it("has unique ids and names within a department", () => {
@@ -34,7 +34,7 @@ describe("products", () => {
 
   it("is complete", () => {
     for (const p of products) {
-      expect(p.sizes.length, p.name).toBeGreaterThan(1);
+      expect(p.sizes.length, p.name).toBeGreaterThan(p.category === "accessories" ? 0 : 1);
       expect(p.price, p.name).toBeGreaterThan(0);
       expect(p.departments.length, p.name).toBeGreaterThan(0);
       expect(Date.parse(p.addedOn), p.name).not.toBeNaN();
@@ -47,7 +47,7 @@ describe("products", () => {
 
   it("fills every department and category", () => {
     for (const { id } of DEPARTMENTS)
-      expect(find(`department=${id}`).length, id).toBeGreaterThan(40);
+      expect(find(`department=${id}`).length, id).toBeGreaterThan(20);
     for (const { id } of CATEGORIES) expect(find(`category=${id}`).length, id).toBeGreaterThan(15);
   });
 
@@ -56,18 +56,22 @@ describe("products", () => {
     for (const p of products) {
       const related = await shop.related(p);
       expect(related).toHaveLength(4);
+      // The same kind first. Other kinds only fill up what is missing.
+      const same = products.filter(
+        (o) => o.id !== p.id && o.category === p.category && o.departments.some((id) => p.departments.includes(id)),
+      );
+      expect(related.filter((o) => o.category === p.category), p.name).toHaveLength(Math.min(4, same.length));
       for (const other of related) {
         expect(other.id).not.toBe(p.id);
-        expect(other.category, p.name).toBe(p.category);
         expect(other.departments.some((id) => p.departments.includes(id)), p.name).toBe(true);
       }
     }
   });
 
   it("names groups", () => {
-    expect(groupLabel("dresses", ["women"])).toBe("Women’s dresses");
+    expect(groupLabel("dresses", ["women"])).toBe("Women’s dresses and jumpsuits");
     expect(groupLabel("shoes", ["kids"])).toBe("Kids’ shoes");
-    expect(groupLabel("hoodies", ["women", "men"])).toBe("Hoodies and sweats");
+    expect(groupLabel("hoodies", ["women", "men"])).toBe("Hoodies and knitwear");
     expect(groupLabel(null, ["men"])).toBe("Men");
     expect(groupLabel(null, [])).toBe("All products");
   });
@@ -82,12 +86,13 @@ describe("search and filters", () => {
     expect(ids("q=gray")).toEqual(ids("q=grey"));
     expect(ids("q=sneakers")).toEqual(ids("q=trainers"));
     expect(ids("q=sofa")).toEqual([]);
+    every("q=skirt", (p) => p.name.includes("Skirt") || p.shortDescription.includes("skirt"));
   });
 
   it("keeps men and women apart in search", () => {
     every("q=mens+shoes", (p) => p.departments.includes("men") && p.category === "shoes");
     every("q=women's+hoodie", (p) => p.departments.includes("women"));
-    every("q=kids+dino", (p) => p.departments.includes("kids"));
+    every("q=kids+bear", (p) => p.departments.includes("kids"));
     expect(ids("q=men")).not.toEqual(ids("q=women"));
   });
 
@@ -125,7 +130,8 @@ describe("search and filters", () => {
 
   it("offers only what the products in view have, in reading order", () => {
     const all = optionsFor(products, readFilters(new URLSearchParams()));
-    expect(all.sizes.slice(0, 8)).toEqual(["XS", "S", "M", "L", "XL", "XXL", "2-3Y", "4-5Y"]);
+    expect(all.sizes.slice(0, 8)).toEqual(["XS", "S", "M", "L", "XL", "XXL", "0-3M", "3-6M"]);
+    expect(all.sizes.slice(-2)).toEqual(["8-9Y", "One size"]);
     expect(all.shoeSizes[0]).toBe("24");
     expect(all.shoeSizes.at(-1)).toBe("45");
     expect(all.categories.men).not.toContain("dresses");

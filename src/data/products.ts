@@ -1,4 +1,5 @@
 import type { Category, Department, Product } from "@/types";
+import { ONE_SIZE, sortSizes } from "@/lib/catalog";
 import { range } from "./range";
 
 const image = (file: string) => `/products/${file}.webp`;
@@ -137,7 +138,7 @@ const originals: Item[] = [
     details: ["Straight fit", "Button front, chest pocket", "Wash dark colours separately"],
     price: 59.9,
     addedOn: "2026-01-25",
-    category: "jackets",
+    category: "shirts",
     departments: ["women", "men"],
     sizes: ["S", "M", "L"],
     colors: [
@@ -152,6 +153,7 @@ const CLOTHES: Record<Department, string[]> = {
   men: ["S", "M", "L", "XL", "XXL"],
   kids: ["2-3Y", "4-5Y", "6-7Y", "8-9Y"],
 };
+const MONTHS = ["0-3M", "3-6M", "6-12M", "12-18M"];
 const SHOES: Record<Department, string[]> = {
   women: ["36", "37", "38", "39", "40", "41"],
   men: ["40", "41", "42", "43", "44", "45"],
@@ -163,6 +165,11 @@ const ABOUT: Record<Category, string[]> = {
     "Easy to layer and easy to wash.",
     "Wear it on its own, or under a jacket when it gets cooler.",
     "Soft from the first wear.",
+  ],
+  shirts: [
+    "Wear it buttoned up, or open over a tee.",
+    "Looks good tucked in and just as good loose.",
+    "Easy to iron, and forgiving if you do not.",
   ],
   hoodies: [
     "Warm enough for the evening and light enough for the bus home.",
@@ -189,24 +196,40 @@ const ABOUT: Record<Category, string[]> = {
     "Goes with more than you would expect.",
     "Made to be worn often.",
   ],
+  accessories: [
+    "The small thing that finishes the outfit.",
+    "Also a present that is hard to get wrong.",
+    "Made for every day, not only for best.",
+  ],
 };
 
 const ABOUT_KIDS: Record<Category, string[]> = {
   "t-shirts": ["Soft on the skin and easy to wash.", "Made for climbing, painting and naps.", "Sure to be picked first."],
+  shirts: ["Smart enough for a party, soft enough to keep on.", "Easy buttons and room to move.", "Looks good with jeans and with shorts."],
   hoodies: ["Warm without getting in the way of play.", "Easy to pull on in a hurry.", "Ready for the park and for the sofa."],
   jackets: ["Room underneath for a jumper.", "Made for puddles, wind and running about.", "Easy to close with small hands."],
   trousers: ["Stretchy enough to run, jump and sit on the floor.", "They stand up to a busy playground.", "Soft at the waist and easy to pull up."],
   dresses: ["Good for parties and for the playground.", "Easy to move and spin in.", "Wear it with tights when it gets cold."],
   shoes: ["Easy to put on without help.", "Light, with a sole that grips.", "Made for running everywhere."],
+  accessories: ["Small size, big help.", "Ready for school and for the weekend.", "Made to be carried everywhere."],
 };
 
 const CARE: Record<Category, string[]> = {
   "t-shirts": ["Fits true to size", "Machine wash cold", "Do not tumble dry"],
+  shirts: ["Fits true to size", "Machine wash cold", "Iron while slightly damp"],
   hoodies: ["Fits true to size, with room for a tee", "Machine wash cold, inside out", "Do not bleach"],
   jackets: ["Fits true to size, with room for a layer", "Close zips and buttons before washing", "Hang to dry"],
   trousers: ["Fits true to size", "Machine wash cold, inside out", "Iron on low"],
   dresses: ["Fits true to size", "Gentle wash cold", "Hang to dry"],
+  accessories: ["One size", "Spot clean only", "Keep dry when you store it"],
   shoes: ["Fits true to size", "Wipe clean with a damp cloth", "Air dry, away from heat"],
+};
+
+/** Every size that the departments it is for have, once. */
+const sizesFor = (category: Category, departments: Department[]) => {
+  if (category === "accessories") return [ONE_SIZE];
+  const table = category === "shoes" ? SHOES : CLOTHES;
+  return sortSizes(departments.flatMap((department) => table[department]));
 };
 
 /**
@@ -215,13 +238,13 @@ const CARE: Record<Category, string[]> = {
  */
 export const products: Item[] = [
   ...originals,
-  ...range.map(({ for: department, note, colors, ...item }): Item => ({
+  ...range.map(({ for: departments, note, colors, sizes, ...item }): Item => ({
     ...item,
-    departments: [department],
+    departments,
     shortDescription: note,
-    description: `${note} ${(department === "kids" ? ABOUT_KIDS : ABOUT)[item.category][item.id % 3]}`,
+    description: `${note} ${(departments[0] === "kids" ? ABOUT_KIDS : ABOUT)[item.category][item.id % 3]}`,
     details: CARE[item.category],
-    sizes: (item.category === "shoes" ? SHOES : CLOTHES)[department],
-    colors: colors.map(([id, name, hex]) => ({ id, name, hex, image: image(`${item.id}-${id}`) })),
+    sizes: sizes === "baby" ? MONTHS : sizesFor(item.category, departments),
+    colors: colors.map(([id, name, hex]) => ({ id, name, hex, image: `/range/${item.id}-${id}.webp` })),
   })),
 ];

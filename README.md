@@ -100,7 +100,7 @@ Without `MONGODB_TEST_URI` they are skipped, and the same rules are tested on th
 
 ## Photos
 
-Most product photos come from the [Clothing Dataset](https://github.com/alexeygrigorev/clothing-dataset) by Alexey Grigorev and its contributors, released into the public domain (CC0). The backgrounds were removed, and some extra colours were made from the same photo. Product names, prices and descriptions are invented.
+Almost all product photos come from [Unsplash](https://unsplash.com/license), which allows free use. [PHOTOS.md](PHOTOS.md) lists the source of each one. A few extra colours were made from the same photo. Product names, prices and descriptions are invented.
 
 ## Author
 

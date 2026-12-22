@@ -3,7 +3,15 @@ import type { Totals } from "@/lib/pricing";
 
 export type Department = "women" | "men" | "kids";
 
-export type Category = "t-shirts" | "hoodies" | "jackets" | "trousers" | "dresses" | "shoes";
+export type Category = 
+  | "t-shirts"
+  | "shirts"
+  | "hoodies"
+  | "jackets"
+  | "trousers"
+  | "dresses"
+  | "shoes"
+  | "accessories";
 
 export type ProductColor = {
   /** Stable id used in URLs and in the saved bag. */
