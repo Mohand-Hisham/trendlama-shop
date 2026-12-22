@@ -45,7 +45,7 @@ src/
   lib/          Search and filters, pricing, card checks, calls to the API
   server/       The shop itself: MongoDB, a copy in memory, orders and stock
   stores/       Zustand stores
-scripts/        seed.ts fills the database
+scripts/        Fill the database
 tests/          Vitest
 ```
 
@@ -80,15 +80,17 @@ Open http://localhost:3000. Build for production with `npm run build` and `npm s
 
 ### Connect MongoDB
 
-1. Make a free cluster on [MongoDB Atlas](https://www.mongodb.com/cloud/atlas/register) and copy its connection string.
+**On Vercel:** open the project, then Storage, and create a MongoDB Atlas database. Vercel adds `MONGODB_URI` to the project. The next deployment finds the empty database and fills it with the range.
+
+**On your computer:**
+
+1. Copy the connection string of your [MongoDB Atlas](https://www.mongodb.com/cloud/atlas/register) cluster.
 2. Copy `.env.example` to `.env.local` and paste the connection string there. This file is never committed.
-3. Fill the database:
+3. Fill the database. Run this again whenever you want the whole range back with full stock:
 
 ```bash
 npm run db:seed
 ```
-
-On Vercel, add the same `MONGODB_URI` under Settings, Environment Variables.
 
 The database tests need a server with transactions, so a replica set or an Atlas cluster. They use their own database and delete it afterwards:
 
