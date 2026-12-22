@@ -1,4 +1,4 @@
-import { type Db, MongoClient } from "mongodb";
+import { type Db, MongoClient, MongoServerError } from "mongodb";
 import type { Order, Product, Review } from "@/types";
 import { KEEP_DAYS } from "./orders";
 
@@ -43,30 +43,48 @@ export const database = async () => {
 
 const DAY = 60 * 60 * 24;
 
-/** The rules and indexes the shop relies on. Safe to run again. */
-export const prepare = async (db: Db) => {
-  const { products, orders, reviews, limits } = collections(db);
-  const existing = await db.listCollections({ name: "products" }).toArray();
-  if (!existing.length) await db.createCollection("products");
-  await db.command({
-    collMod: "products",
-    // The last guard against selling something twice.
-    validator: {
-      $jsonSchema: {
-        required: ["name", "price", "category", "departments", "colors", "sizes", "stock"],
-        properties: {
-          price: { bsonType: "number", minimum: 0 },
-          stock: {
-            bsonType: "array",
-            items: {
-              required: ["color", "size", "left"],
-              properties: { left: { bsonType: "int", minimum: 0 } },
-            },
-          },
+// The last guard against selling something twice.
+const PRODUCT_RULES = {
+  $jsonSchema: {
+    required: ["name", "price", "category", "departments", "colors", "sizes", "stock"],
+    properties: {
+      price: { bsonType: "number", minimum: 0 },
+      stock: {
+        bsonType: "array",
+        items: {
+          required: ["color", "size", "left"],
+          properties: { left: { bsonType: "int", minimum: 0 } },
         },
       },
     },
-  });
+  },
+};
+
+const NOT_ALLOWED = 13;
+
+/**
+ * Hosted databases often give the shop a user that can create a collection, but can't change its
+ * rules later. So the rules are set when the collection is made.
+ */
+const protectStock = async (db: Db) => {
+  const { products } = collections(db);
+  const exists = await db.listCollections({ name: "products" }).hasNext();
+  if (exists && (await products.findOne())) {
+    try {
+      await db.command({ collMod: "products", validator: PRODUCT_RULES });
+    } catch (error) {
+      if (!(error instanceof MongoServerError && error.code === NOT_ALLOWED)) throw error;
+    }
+    return;
+  }
+  if (exists) await products.drop();
+  await db.createCollection("products", { validator: PRODUCT_RULES });
+};
+
+/** The rules and indexes the shop relies on. Safe to run again. */
+export const prepare = async (db: Db) => {
+  const { products, orders, reviews, limits } = collections(db);
+  await protectStock(db);
   await Promise.all([
     products.createIndexes([
       { key: { addedOn: -1, _id: 1 } },
