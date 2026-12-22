@@ -4,7 +4,8 @@ import { database, hasDatabase } from "./db";
 import type { Shop } from "./types";
 
 const DOWN_FOR = 60_000;
-let memory: Shop | undefined;
+// Kept on the global object, because pages and the API can each get their own copy of this file.
+const kept = globalThis as { shop?: Shop };
 let downSince = 0;
 
 /**
@@ -13,7 +14,7 @@ let downSince = 0;
  * around: reads use the built-in range, while orders and reviews say they aren't possible.
  */
 export const shop = async (): Promise<Shop> => {
-  memory ??= createMemoryShop();
+  const memory = (kept.shop ??= createMemoryShop());
   if (!hasDatabase()) return memory;
   if (Date.now() - downSince > DOWN_FOR) {
     try {
@@ -26,5 +27,12 @@ export const shop = async (): Promise<Shop> => {
   const offline = async () => {
     throw new Error("The database can't be reached");
   };
-  return { ...memory, placeOrder: offline, findOrder: offline, addReview: offline };
+  return {
+    ...memory,
+    placeOrder: offline,
+    findOrder: offline,
+    ordersOf: offline,
+    forget: offline,
+    addReview: offline,
+  };
 };

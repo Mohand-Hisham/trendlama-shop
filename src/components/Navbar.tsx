@@ -2,6 +2,7 @@ import { Heart, ShoppingBag } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
+import AccountLink from "./AccountLink";
 import CategoryLinks from "./CategoryLinks";
 import CountBadge from "./CountBadge";
 import SearchBar from "./SearchBar";
@@ -24,7 +25,8 @@ const Navbar = () => (
         <Suspense>
           <SearchBar />
         </Suspense>
-        <Link href="/saved" className="icon-btn ml-1 shrink-0" aria-label="Saved items">
+        <AccountLink />
+        <Link href="/saved" className="icon-btn shrink-0" aria-label="Saved items">
           <Heart className="size-5" aria-hidden />
           <CountBadge of="saved" />
         </Link>

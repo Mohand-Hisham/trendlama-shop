@@ -9,7 +9,7 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const anton = Anton({ variable: "--font-anton", subsets: ["latin"], weight: "400" });
 
 const description =
-  "Tees, hoodies, jackets and shoes. Search and filter the range, save your favourites and check out as a guest. A demo store by Mohanad Hisham.";
+  "Tees, hoodies, jackets and shoes. Search and filter the range, save your favourites and check out as a guest or with an account. A demo store by Mohanad Hisham.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://trendlama-shop.vercel.app"),

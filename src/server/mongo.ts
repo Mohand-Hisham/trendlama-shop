@@ -151,7 +151,7 @@ export const createMongoShop = (db: Db): Shop => {
         .map(({ _id }) => _id)
         .toArray(),
 
-    placeOrder: async (request) => {
+    placeOrder: async (request, user) => {
       const before = await orders.findOne({ requestId: request.requestId });
       if (before) return { order: toOrder(before) };
       try {
@@ -174,7 +174,12 @@ export const createMongoShop = (db: Db): Shop => {
               if (!matchedCount) throw new Stop(soldOut(name, size, 0));
             }
             await orders.insertOne(
-              { ...order, requestId: request.requestId, placedAt: new Date(order.placedAt) },
+              {
+                ...order,
+                requestId: request.requestId,
+                placedAt: new Date(order.placedAt),
+                ...(user && { user }),
+              },
               { session },
             );
             return { order };
@@ -190,6 +195,10 @@ export const createMongoShop = (db: Db): Shop => {
     },
 
     findOrder,
+
+    ordersOf: (user) => orders.find({ user }).sort({ placedAt: -1 }).limit(50).map(toOrder).toArray(),
+
+    forget: async (user) => void (await orders.deleteMany({ user })),
 
     reviews: async (product) => {
       const [list, [sum]] = await Promise.all([

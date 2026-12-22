@@ -7,7 +7,12 @@ export type ProductDoc = Omit<Product, "id"> & {
   /** What the search looks at. See searchText(). */
   search: string;
 };
-export type OrderDoc = Omit<Order, "placedAt"> & { requestId: string; placedAt: Date };
+export type OrderDoc = Omit<Order, "placedAt"> & {
+  requestId: string;
+  placedAt: Date;
+  /** The account it belongs to. Left out for guests. */
+  user?: string;
+};
 export type ReviewDoc = Omit<Review, "placedAt"> & {
   product: number;
   order: string;
@@ -96,6 +101,7 @@ export const prepare = async (db: Db) => {
       { key: { requestId: 1 }, unique: true },
       { key: { number: 1 }, unique: true },
       { key: { placedAt: 1 }, expireAfterSeconds: KEEP_DAYS * DAY },
+      { key: { user: 1, placedAt: -1 }, partialFilterExpression: { user: { $exists: true } } },
     ]),
     reviews.createIndexes([
       { key: { product: 1, placedAt: -1 } },
@@ -103,5 +109,21 @@ export const prepare = async (db: Db) => {
       { key: { placedAt: 1 }, expireAfterSeconds: KEEP_DAYS * DAY },
     ]),
     limits.createIndex({ until: 1 }, { expireAfterSeconds: 0 }),
+    // Better Auth writes these. See auth.ts.
+    db.collection("users").createIndex({ email: 1 }, { unique: true }),
+    db.collection("accounts").createIndexes([
+      { key: { providerId: 1, accountId: 1 }, unique: true },
+      { key: { userId: 1 } },
+    ]),
+    db.collection("sessions").createIndexes([
+      { key: { token: 1 }, unique: true },
+      { key: { userId: 1 } },
+      { key: { expiresAt: 1 }, expireAfterSeconds: 0 },
+    ]),
+    db.collection("verifications").createIndexes([
+      { key: { identifier: 1 } },
+      { key: { expiresAt: 1 }, expireAfterSeconds: 0 },
+    ]),
+    db.collection("rateLimits").createIndex({ key: 1 }, { unique: true }),
   ]);
 };

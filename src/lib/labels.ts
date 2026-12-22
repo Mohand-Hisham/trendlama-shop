@@ -47,3 +47,6 @@ export const groupLabel = (category: Category | null, departments: Department[])
   const label = categoryLabel(category);
   return owner ? `${owner.owner} ${label.toLowerCase()}` : label;
 };
+
+export const formatDate = (date: string) =>
+  new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(new Date(date));

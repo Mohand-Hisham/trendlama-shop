@@ -35,9 +35,14 @@ const Footer = () => (
           ))}
         </ul>
       </nav>
-      <nav aria-label="Your items">
-        <p className="font-medium">Your items</p>
+      <nav aria-label="You">
+        <p className="font-medium">You</p>
         <ul className="mt-2 text-mute">
+          <li>
+            <Link href="/account" className="inline-block py-1.5 hover:text-ink">
+              Your account
+            </Link>
+          </li>
           <li>
             <Link href="/cart" className="inline-block py-1.5 hover:text-ink">
               Bag

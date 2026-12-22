@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 import { placeOrder } from "@/lib/api";
+import { useSession } from "@/lib/auth";
 import { getTotals } from "@/lib/pricing";
 import { useBag, useBagItems, useMounted } from "@/stores/bag";
 import { useCheckout } from "@/stores/checkout";
@@ -29,9 +30,10 @@ const Checkout = () => {
   // One id for the whole checkout, so paying twice by accident places one order.
   const requestId = useRef("");
   const load = useProducts((state) => state.load);
+  const { data: session, isPending } = useSession();
 
   if (!mounted) return null;
-  if (!ready) return <Loading failed={failed} />;
+  if (!ready || isPending) return <Loading failed={failed} />;
   if (items.length === 0) {
     return (
       <EmptyState title="There is nothing to check out" text="Add something to your bag first." />
@@ -87,7 +89,8 @@ const Checkout = () => {
       <div className="mt-10 grid items-start gap-10 lg:grid-cols-[1.6fr_1fr] lg:gap-16">
         {step === 0 ? (
           <ShippingForm
-            saved={delivery}
+            saved={delivery ?? session?.user}
+            isGuest={!session}
             onDone={(details) => {
               setDelivery(details);
               router.push("/checkout?step=payment");

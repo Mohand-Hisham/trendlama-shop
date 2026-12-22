@@ -9,6 +9,8 @@ type CheckoutState = {
   order: Order | null;
   setDelivery: (delivery: DeliveryDetails) => void;
   finish: (order: Order) => void;
+  /** Leaves nothing personal behind for the next person on this computer. */
+  forget: () => void;
 };
 
 /** Kept for this browser tab only. Card details are never stored. */
@@ -19,6 +21,7 @@ export const useCheckout = create<CheckoutState>()(
       order: null,
       setDelivery: (delivery) => set({ delivery }),
       finish: (order) => set({ delivery: null, order }),
+      forget: () => set({ delivery: null, order: null }),
     }),
     {
       name: "trendlama-checkout",

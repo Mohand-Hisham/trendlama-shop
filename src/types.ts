@@ -101,6 +101,31 @@ export type Order = {
   delivery: DeliveryDetails;
 };
 
+export const loginSchema = z.object({
+  email: z.email("Enter an email like name@example.com"),
+  password: z.string().min(1, "Enter your password"),
+});
+export type Login = z.infer<typeof loginSchema>;
+
+export const MIN_PASSWORD = 8;
+const newPassword = z
+  .string()
+  .min(MIN_PASSWORD, `Use at least ${MIN_PASSWORD} characters`)
+  .max(128, "Use 128 characters or fewer");
+
+export const signUpSchema = z.object({
+  name: z.string().trim().min(2, "Enter your name").max(80, "Use 80 characters or fewer"),
+  email: loginSchema.shape.email,
+  password: newPassword,
+});
+export type SignUp = z.infer<typeof signUpSchema>;
+
+export const passwordChangeSchema = z.object({
+  currentPassword: z.string().min(1, "Enter your current password"),
+  newPassword,
+});
+export type PasswordChange = z.infer<typeof passwordChangeSchema>;
+
 export const findOrderSchema = z.object({
   number: z.string().trim().toUpperCase().regex(/^TL-[A-Z0-9]{8}$/, "Enter a number like TL-7K2M9QXA"),
   email: z.email("Enter the email you ordered with"),

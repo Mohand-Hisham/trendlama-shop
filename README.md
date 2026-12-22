@@ -1,6 +1,6 @@
 # TrendLama
 
-A clothing store built with Next.js, with almost 200 products for women, men and kids. Search and filter the range, pick a colour and size, and check out as a guest.
+A clothing store built with Next.js, with 230 products for women, men and kids. Search and filter the range, pick a colour and size, and check out as a guest or with an account.
 
 **Live demo:** https://trendlama-shop.vercel.app/
 
@@ -16,6 +16,7 @@ A clothing store built with Next.js, with almost 200 products for women, men and
 - **Bag:** change quantities, remove with undo, apply a promo code (`TREND10`) and see how far you are from free shipping. Saved in the browser as references, so names and prices always come from the catalog.
 - **Guest checkout:** delivery, then payment. The address survives a refresh and card details are never stored.
 - **Card checks:** number checksum, expiry date and security code, with a one-click test card.
+- **Accounts:** sign up with an email and password or with Google, see your orders, change your name or password, connect Google, delete the account. Optional: guests can still check out.
 - **Orders:** saved in MongoDB with an order number. Shoppers can find an order again with the number and their email.
 - **Live stock:** every size of every colour has its own stock. Sizes that ran out can't be chosen, and the bag says so when something sold out in the meantime.
 - **Reviews** only from people who ordered the product, one each.
@@ -28,11 +29,12 @@ A clothing store built with Next.js, with almost 200 products for women, men and
 | --- | --- |
 | Framework | Next.js 15 (App Router) and React 19 |
 | Database | MongoDB with the official Node.js driver |
+| Accounts | Better Auth: email and password, Google, sessions in MongoDB |
 | Language | TypeScript |
 | Styling | Tailwind CSS v4, rules in `DESIGN.md` |
 | State | Zustand with `persist`: bag, saved items, checkout |
 | Forms and validation | React Hook Form and Zod |
-| Tests | Vitest: 48 tests for products, search, totals, bag, forms, orders, stock and reviews |
+| Tests | Vitest: 69 tests for products, search, totals, bag, forms, orders, stock, reviews and accounts |
 | Hosting | Vercel |
 
 ## Project structure
@@ -56,6 +58,7 @@ tests/          Vitest
 | `products` | The range. Colours and the stock of each size are inside the product, because they are always read together |
 | `orders` | What was bought, at the price of that moment, and where it goes. Deleted after 30 days |
 | `reviews` | One per order and product. Deleted after 30 days |
+| `users`, `accounts`, `sessions` | Who has an account, how they log in, and where they are logged in now. Passwords are hashed |
 | `limits` | Counts how often a visitor writes, so nobody can flood the shop. Deleted after an hour |
 
 - **The server decides the price.** The browser sends ids, sizes and quantities. Prices, discount and shipping are worked out from the database.
@@ -66,6 +69,15 @@ tests/          Vitest
 - **Filters run in the database,** with an aggregation that finds which sizes, colours and categories are worth showing.
 
 Without a connection string the shop runs on the built-in range in memory, so it works right after cloning. If the database can't be reached, people can still look around, and checkout explains that it isn't possible right now.
+
+## How accounts are kept safe
+
+- **Passwords are never stored,** only a scrypt hash. Changing one logs out every other device.
+- **Sessions are `HttpOnly` cookies,** so scripts on the page can't read them, and requests from other sites are refused.
+- **Google is never added to an existing account by itself.** The shop sends no emails, so anyone could sign up with an address that isn't theirs. The owner logs in first, then connects Google on the account page.
+- **An account only shows orders placed while logged in,** never every order with the same email.
+- **Login tries are limited,** and a wrong password gets the same answer as an unknown email.
+- **After logging in people only go to pages of this shop,** whatever the link says.
 
 ## Run it locally
 
@@ -91,6 +103,19 @@ Open http://localhost:3000. Build for production with `npm run build` and `npm s
 ```bash
 npm run db:seed
 ```
+
+### Accounts and Google
+
+Set `BETTER_AUTH_SECRET` to a long random text, for example from `openssl rand -base64 32`. It signs the login cookies.
+
+For the Google button, create an OAuth client of the type "Web application" in the [Google Cloud console](https://console.cloud.google.com/auth/clients), and add this redirect address for every place the shop runs:
+
+```
+http://localhost:3000/api/auth/callback/google
+https://YOUR-DOMAIN/api/auth/callback/google
+```
+
+Then set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Without them the button is hidden and email login still works.
 
 The database tests need a server with transactions, so a replica set or an Atlas cluster. They use their own database and delete it afterwards:
 

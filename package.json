@@ -13,8 +13,9 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.1",
+    "better-auth": "^1.7.31",
     "lucide-react": "^0.535.0",
-    "mongodb": "^8.0.0",
+    "mongodb": "^7.10.1",
     "next": "^15.5.12",
     "react": "19.1.0",
     "react-dom": "19.1.0",
@@ -36,6 +37,6 @@
     "tailwindcss": "^4",
     "tsx": "^4.23.16",
     "typescript": "^5",
-    "vitest": "^3"
+    "vitest": "^3.2.7"
   }
 }

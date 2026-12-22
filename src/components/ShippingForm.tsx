@@ -1,15 +1,19 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { type DeliveryDetails, deliverySchema } from "@/types";
 import Field from "./Field";
 
 const ShippingForm = ({
   saved,
+  isGuest,
   onDone,
 }: {
-  saved: DeliveryDetails | null;
+  /** What is known already: the details from before, or the name and email of the account. */
+  saved?: Partial<DeliveryDetails>;
+  isGuest: boolean;
   onDone: (details: DeliveryDetails) => void;
 }) => {
   const {
@@ -18,7 +22,13 @@ const ShippingForm = ({
     formState: { errors },
   } = useForm<DeliveryDetails>({
     resolver: zodResolver(deliverySchema),
-    defaultValues: saved ?? undefined,
+    defaultValues: saved && {
+      name: saved.name,
+      email: saved.email,
+      phone: saved.phone,
+      address: saved.address,
+      city: saved.city,
+    },
   });
 
   return (
@@ -28,6 +38,17 @@ const ShippingForm = ({
         <p className="mt-1 text-mute">
           This is a demo, so made-up details are fine. Orders are deleted after 30 days.
         </p>
+        {isGuest && (
+          <p className="mt-3">
+            <Link
+              href="/login?next=/checkout"
+              className="inline-block py-1 font-medium underline underline-offset-4"
+            >
+              Log in
+            </Link>{" "}
+            to keep this order in your account, or go on as a guest.
+          </p>
+        )}
       </div>
       <Field
         id="name"

@@ -1,16 +1,17 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { findOrder } from "@/lib/api";
-import { formatPrice } from "@/lib/pricing";
-import { lineKey, useMounted } from "@/stores/bag";
+import { useSession } from "@/lib/auth";
+import { formatDate } from "@/lib/labels";
+import { useMounted } from "@/stores/bag";
 import { useCheckout } from "@/stores/checkout";
 import { type FindOrder, findOrderSchema, type Order } from "@/types";
 import Field from "./Field";
+import OrderLines from "./OrderLines";
 
 /** The order that was just placed, or a form to find an older one. */
 const OrderPlaced = () => {
@@ -86,7 +87,8 @@ const OrderDetails = ({
   isNew?: boolean;
   onSearch: () => void;
 }) => {
-  const { delivery, totals } = order;
+  const { delivery } = order;
+  const { data: session } = useSession();
   return (
     <div className="mx-auto max-w-2xl">
       <h1 className="text-4xl font-medium tracking-tight">
@@ -97,50 +99,16 @@ const OrderDetails = ({
           Your order <strong className="font-semibold">{order.number}</strong> is placed. This is a
           demo, so no card was charged and no email was sent to {delivery.email}. Keep the number to
           find the order again or to review what you bought.
+          {session && " You can also find it in your account."}
         </p>
       ) : (
         <p className="mt-3 text-lg text-mute">
-          Placed on{" "}
-          {new Intl.DateTimeFormat("en-GB", { dateStyle: "long" }).format(new Date(order.placedAt))}
+          Placed on {formatDate(order.placedAt)}
         </p>
       )}
-      <ul className="mt-8 border-t border-line">
-        {order.lines.map((line) => (
-          <li key={lineKey(line)} className="flex items-center gap-4 border-b border-line py-4">
-            <Image
-              src={line.image}
-              alt=""
-              width={64}
-              height={80}
-              className="h-20 w-16 object-cover"
-            />
-            <div className="flex-1">
-              <p className="font-medium">
-                <Link href={`/products/${line.id}?color=${line.color}`}>{line.name}</Link>
-              </p>
-              <p className="text-mute">
-                {line.colorName}, size {line.size}, quantity {line.quantity}
-              </p>
-            </div>
-            <p className="font-medium">{formatPrice(line.price * line.quantity)}</p>
-          </li>
-        ))}
-      </ul>
-      <dl className="mt-6 grid grid-cols-[1fr_auto] gap-y-2">
-        {totals.discount > 0 && (
-          <>
-            <dt>Discount</dt>
-            <dd className="text-right text-sale">−{formatPrice(totals.discount)}</dd>
-          </>
-        )}
-        <dt>Shipping</dt>
-        <dd className="text-right">{totals.shipping ? formatPrice(totals.shipping) : "Free"}</dd>
-        <dt className="text-lg font-medium">Total</dt>
-        <dd className="text-right text-lg font-medium">{formatPrice(totals.total)}</dd>
-      </dl>
-      <p className="mt-6 text-mute">
-        Delivering to {delivery.address}, {delivery.city}
-      </p>
+      <div className="mt-8">
+        <OrderLines order={order} />
+      </div>
       <div className="mt-8 flex flex-wrap gap-3">
         <Link href="/products" className="btn btn-dark">
           Keep shopping

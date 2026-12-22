@@ -12,8 +12,12 @@ export type Shop = {
   related: (product: Product, count?: number) => Promise<Product[]>;
   allIds: () => Promise<number[]>;
   /** Checks prices and stock, takes the stock and saves the order: all of it or nothing. */
-  placeOrder: (request: OrderRequest) => Promise<{ order: Order } | Problem>;
+  placeOrder: (request: OrderRequest, user?: string) => Promise<{ order: Order } | Problem>;
   findOrder: (wanted: FindOrder) => Promise<Order | null>;
+  /** What someone ordered while logged in, newest first. */
+  ordersOf: (user: string) => Promise<Order[]>;
+  /** Deletes the orders of someone who deletes their account. */
+  forget: (user: string) => Promise<void>;
   reviews: (product: number) => Promise<Reviews>;
   addReview: (product: number, request: ReviewRequest) => Promise<{ review: Review } | Problem>;
   /** Counts one use of `key`. False when there were more than `max` within the hour. */

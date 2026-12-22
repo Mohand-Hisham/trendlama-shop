@@ -19,6 +19,7 @@ const relatedTo = (products: Product[], product: Product, count: number) => {
 /** The shop without a database. It forgets everything when the server stops. */
 export const createMemoryShop = (products = stockedProducts()): Shop => {
   const orders = new Map<string, Order>();
+  const owners = new Map<Order, string>();
   const reviews: (Review & { product: number; order: string })[] = [];
   const uses = new Map<string, number>();
 
@@ -39,7 +40,7 @@ export const createMemoryShop = (products = stockedProducts()): Shop => {
     byIds: async (ids) => ids.flatMap((id) => products.find((product) => product.id === id) ?? []),
     related: async (product, count = 4) => relatedTo(products, product, count),
     allIds: async () => products.map(({ id }) => id),
-    placeOrder: async (request) => {
+    placeOrder: async (request, user) => {
       const before = orders.get(request.requestId);
       if (before) return { order: before };
       const result = priceOrder(request, products);
@@ -57,9 +58,14 @@ export const createMemoryShop = (products = stockedProducts()): Shop => {
         };
       }
       orders.set(request.requestId, result.order);
+      if (user) owners.set(result.order, user);
       return result;
     },
     findOrder,
+    ordersOf: async (user) => [...orders.values()].filter((o) => owners.get(o) === user).reverse(),
+    forget: async (user) => {
+      for (const [id, order] of orders) if (owners.get(order) === user) orders.delete(id);
+    },
     reviews: async (product) => {
       const list = reviews.filter((review) => review.product === product);
       const sum = list.reduce((total, { rating }) => total + rating, 0);

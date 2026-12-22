@@ -53,6 +53,23 @@ const behavesLikeAShop = (open: () => Shop) => {
     return result.order;
   };
 
+  it("keeps the orders of an account apart, and forgets them on request", async () => {
+    const place = async (user?: string) => {
+      const placed = await shop.placeOrder(request([{ ...plenty.line, quantity: 1 }]), user);
+      if ("problem" in placed) throw new Error(placed.problem);
+      return placed.order;
+    };
+    const first = await place("mona");
+    await place("omar");
+    const guest = await place();
+    expect(await shop.ordersOf("mona")).toEqual([first]);
+    expect(await shop.ordersOf("nobody")).toEqual([]);
+    await shop.forget("mona");
+    expect(await shop.ordersOf("mona")).toEqual([]);
+    expect(await shop.ordersOf("omar")).toHaveLength(1);
+    expect(await shop.findOrder({ number: guest.number, email: guest.delivery.email })).toEqual(guest);
+  });
+
   it("finds, filters and sorts", async () => {
     const queries = [
       "",
