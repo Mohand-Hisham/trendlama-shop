@@ -1,27 +1,54 @@
-import Image from "next/image";
 import Link from "next/link";
+import { CATEGORIES } from "@/data/products";
 
-const Footer = () => {
-  return (
-    <div className="mt-16 flex flex-col items-center gap-8 md:flex-row md:items-start md:justify-between md:gap-0 bg-gray-800 p-8 rounded-lg">
-      <div className="flex flex-col gap-4 items-center md:items-start">
-        <Link href="/" className="flex items-center">
-          <Image src="/logo.png" alt="TrendLama" width={36} height={36} />
-          <p className="hidden md:block text-md font-medium tracking-wider text-white">
-            TRENDLAMA.
-          </p>
-        </Link>
-        <p className="text-sm text-gray-400">© 2026 Trendlama.</p>
-        <p className="text-sm text-gray-400">All rights reserved.</p>
+const Footer = () => (
+  <footer className="mt-auto border-t border-line text-sm">
+    <div className="wrap grid gap-10 py-12 sm:grid-cols-[2fr_1fr_1fr]">
+      <div className="max-w-sm">
+        <p className="text-lg font-semibold tracking-tight">TrendLama</p>
+        <p className="mt-2 text-mute">
+          A demo clothing store. Products and prices are samples, no payment is taken and nothing is
+          shipped.
+        </p>
       </div>
-      <div className="flex flex-col gap-4 text-sm text-gray-400 items-center md:items-start">
-        <p className="text-sm text-amber-50">Shop</p>
-        <Link href="/">Homepage</Link>
-        <Link href="/products">All Products</Link>
-        <Link href="/cart">Cart</Link>
-      </div>
+      <nav aria-label="Shop">
+        <p className="font-medium">Shop</p>
+        <ul className="mt-2 text-mute">
+          {CATEGORIES.map(({ id, label }) => (
+            <li key={id}>
+              <Link href={`/products?category=${id}`} className="inline-block py-1.5 hover:text-ink">
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <nav aria-label="Your items">
+        <p className="font-medium">Your items</p>
+        <ul className="mt-2 text-mute">
+          <li>
+            <Link href="/cart" className="inline-block py-1.5 hover:text-ink">
+              Bag
+            </Link>
+          </li>
+          <li>
+            <Link href="/saved" className="inline-block py-1.5 hover:text-ink">
+              Saved items
+            </Link>
+          </li>
+        </ul>
+      </nav>
     </div>
-  );
-};
+    <p className="wrap border-t border-line py-5 text-mute">
+      Designed and built by{" "}
+      <a
+        href="https://portfolio-puce-tau-26.vercel.app"
+        className="text-ink underline underline-offset-4"
+      >
+        Mohanad Hisham
+      </a>
+    </p>
+  </footer>
+);
 
 export default Footer;

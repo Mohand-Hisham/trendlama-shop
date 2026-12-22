@@ -1,119 +1,81 @@
 "use client";
 
-import useCartStore from "@/stores/cartStore";
-import { ProductType } from "@/types";
-import { ShoppingCart } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { toast } from "react-toastify";
+import { categoryLabel } from "@/data/products";
+import { formatPrice } from "@/lib/pricing";
+import type { Product } from "@/types";
+import { useBag } from "@/stores/bag";
+import { addedToBag } from "./addedToBag";
+import SaveButton from "./SaveButton";
+import Swatches from "./Swatches";
 
-const ProductCard = ({ product }: { product: ProductType }) => {
-  const [productTypes, setProductTypes] = useState({
-    size: product.sizes[0],
-    color: product.colors[0],
-  });
+const ProductCard = ({ product, showColors }: { product: Product; showColors: string[] }) => {
+  const [color, setColor] = useState(
+    () => product.colors.find(({ id }) => showColors.includes(id)) ?? product.colors[0],
+  );
+  const [choosing, setChoosing] = useState(false);
+  const add = useBag((state) => state.add);
 
-  const { addToCart } = useCartStore();
-
-  const handleProductType = ({
-    type,
-    value,
-  }: {
-    type: "size" | "color";
-    value: string;
-  }) => {
-    setProductTypes((prev) => ({
-      ...prev,
-      [type]: value,
-    }));
-  };
-
-  const handleAddToCart = () => {
-    addToCart({
-      ...product,
-      quantity: 1,
-      selectedSize: productTypes.size,
-      selectedColor: productTypes.color,
-    });
-    toast.success("Product added to cart")
+  const quickAdd = (size: string) => {
+    add({ id: product.id, size, color: color.id, quantity: 1 });
+    addedToBag(product, color, size);
+    setChoosing(false);
   };
 
   return (
-    <div className="shadow-lg rounded-lg overflow-hidden">
-      {/* IMAGE */}
-      <Link href={`/products/${product.id}`}>
-        <div className="relative aspect-[2/3]">
+    <article className="group flex h-full flex-col">
+      <div className="relative aspect-[4/5] overflow-hidden bg-cloud">
+        <Link href={`/products/${product.id}?color=${color.id}`}>
           <Image
-            src={product.images[productTypes.color]}
-            alt={product.name}
+            src={color.image}
+            alt={`${product.name} in ${color.name}`}
             fill
-            className="object-cover hover:scale-105 transition-all duration-300"
+            sizes="(min-width: 1024px) 33vw, 50vw"
+            className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
-        </div>
-      </Link>
-      {/* PRODUCT DETAIL */}
-      <div className="flex flex-col gap-4 p-4">
-        <h1 className="font-medium">{product.name}</h1>
-        <p className="text-sm text-gray-500">{product.shortDescription}</p>
-        {/* PRODUCT TYPES */}
-        <div className="flex items-center gap-4 text-xs">
-          {/* SIZES */}
-          <div className="flex flex-col gap-1">
-            <span className="text-gray-500">Size</span>
-            <select
-              name="size"
-              id="size"
-              className="ring ring-gray-300 rounded-md px-2 py-1"
-              onChange={(e) =>
-                handleProductType({ type: "size", value: e.target.value })
-              }
-            >
-              {product.sizes.map((size) => (
-                <option key={size} value={size}>
-                  {size.toUpperCase()}
-                </option>
-              ))}
-            </select>
-          </div>
-          {/* COLORS */}
-          <div className="flex flex-col gap-1">
-            <span className="text-gray-500">Color</span>
-            <div className="flex items-center gap-2">
-              {product.colors.map((color) => (
-                <div
-                  className={`cursor-pointer border-1 ${
-                    productTypes.color === color
-                      ? "border-gray-400"
-                      : "border-gray-200"
-                  } rounded-full p-[1.2px]`}
-                  key={color}
-                  onClick={() =>
-                    handleProductType({ type: "color", value: color })
-                  }
+        </Link>
+        <SaveButton product={product} className="absolute top-1 right-1 sm:top-2 sm:right-2" />
+      </div>
+      <div className="flex flex-1 flex-col pt-3">
+        <Swatches
+          label={`Colours for ${product.name}`}
+          colors={product.colors}
+          selected={color.id}
+          onSelect={setColor}
+        />
+        <h3 className="mt-2 font-medium">
+          <Link href={`/products/${product.id}?color=${color.id}`}>{product.name}</Link>
+        </h3>
+        <p className="text-sm text-mute">{categoryLabel(product.category)}</p>
+        <p className="mt-1.5 font-medium">{formatPrice(product.price)}</p>
+        <div className="mt-3">
+          {choosing ? (
+            <div role="group" aria-label={`Add ${product.name} in size`} className="flex flex-wrap gap-1.5">
+              {product.sizes.map((size, index) => (
+                <button
+                  key={size}
+                  autoFocus={index === 0}
+                  onClick={() => quickAdd(size)}
+                  className="grid h-11 min-w-11 place-items-center rounded-lg border border-hairline px-2 text-sm font-medium hover:border-ink hover:bg-ink hover:text-white"
                 >
-                  <div
-                    className="w-[14px] h-[14px] rounded-full"
-                    style={{ backgroundColor: color }}
-                  />
-                </div>
+                  {size}
+                </button>
               ))}
             </div>
-          </div>
-        </div>
-        {/* PRICE AND ADD TO CART BUTTON */}
-        <div className="flex items-center justify-between">
-          <p className="font-medium">${product.price.toFixed(2)}</p>
-          <button
-            onClick={handleAddToCart}
-            className="ring-1 ring-gray-200 shadow-lg rounded-md px-2 py-1 text-sm cursor-pointer hover:text-white hover:bg-black transition-all duration-300 flex items-center gap-2"
-          >
-            <ShoppingCart className="w-4 h-4" />
-            Add to Cart
-          </button>
+          ) : (
+            <button
+              onClick={() => setChoosing(true)}
+              aria-label={`Quick add ${product.name}`}
+              className="btn btn-soft min-h-11 px-5 text-sm"
+            >
+              Quick add
+            </button>
+          )}
         </div>
       </div>
-    </div>
+    </article>
   );
 };
 

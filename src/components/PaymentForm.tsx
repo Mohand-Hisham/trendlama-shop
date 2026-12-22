@@ -1,101 +1,87 @@
-import { PaymentFormInputs, paymentFormSchema } from "@/types";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, ShoppingCart } from "lucide-react";
-import Image from "next/image";
-import { useRouter } from "next/navigation";
-import { SubmitHandler, useForm } from "react-hook-form";
+"use client";
 
-const PaymentForm = () => {
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import {
+  type CardDetails,
+  cardSchema,
+  formatCardNumber,
+  formatExpiry,
+  testCard,
+} from "@/lib/card";
+import { formatPrice } from "@/lib/pricing";
+import Field from "./Field";
+
+const PaymentForm = ({ total, onPaid }: { total: number; onPaid: () => void }) => {
   const {
     register,
     handleSubmit,
-    formState: { errors },
-  } = useForm<PaymentFormInputs>({
-    resolver: zodResolver(paymentFormSchema),
-  });
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<CardDetails>({ resolver: zodResolver(cardSchema) });
 
-  const router = useRouter();
-
-  const handlePaymentForm: SubmitHandler<PaymentFormInputs> = (data) => {
-    
+  // Stands in for a payment provider. The card never leaves this form.
+  const pay = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    onPaid();
   };
 
   return (
-    <form
-      className="flex flex-col gap-4"
-      onSubmit={handleSubmit(handlePaymentForm)}
-    >
-      <div className="flex flex-col gap-1">
-        <label htmlFor="cardHolder" className="text-xs text-gray-500 font-medium">
-          Name on card
-        </label>
-        <input
-          className="border-b border-gray-200 py-2 outline-none text-sm"
-          type="text"
-          id="cardHolder"
-          placeholder="John Doe"
-          {...register("cardHolder")}
-        />
-        {errors.cardHolder && (
-          <p className="text-xs text-red-500">{errors.cardHolder.message}</p>
-        )}
+    <form noValidate onSubmit={handleSubmit(pay)} className="mt-8 grid gap-5 sm:grid-cols-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-sun/30 p-4 sm:col-span-2">
+        <p>This is a demo store. Don&apos;t enter a real card.</p>
+        <button
+          type="button"
+          onClick={() => reset(testCard())}
+          className="btn min-h-11 bg-white px-5 text-sm hover:bg-neutral-100"
+        >
+          Fill in a test card
+        </button>
       </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="cardNumber" className="text-xs text-gray-500 font-medium">
-          Card Number
-        </label>
-        <input
-          className="border-b border-gray-200 py-2 outline-none text-sm"
-          type="text"
-          id="cardNumber"
-          placeholder="123456789123"
-          {...register("cardNumber")}
-        />
-        {errors.cardNumber && (
-          <p className="text-xs text-red-500">{errors.cardNumber.message}</p>
-        )}
-      </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="expirationDate" className="text-xs text-gray-500 font-medium">
-          Expiration Date
-        </label>
-        <input
-          className="border-b border-gray-200 py-2 outline-none text-sm"
-          type="text"
-          id="expirationDate"
-          placeholder="01/32"
-          {...register("expirationDate")}
-        />
-        {errors.expirationDate && (
-          <p className="text-xs text-red-500">{errors.expirationDate.message}</p>
-        )}
-      </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="cvv" className="text-xs text-gray-500 font-medium">
-          CVV
-        </label>
-        <input
-          className="border-b border-gray-200 py-2 outline-none text-sm"
-          type="text"
-          id="cvv"
-          placeholder="123"
-          {...register("cvv")}
-        />
-        {errors.cvv && (
-          <p className="text-xs text-red-500">{errors.cvv.message}</p>
-        )}
-      </div>
-      <div className='flex items-center gap-2 mt-4'>
-        <Image src="/klarna.png" alt="klarna" width={50} height={25} className="rounded-md"/>
-        <Image src="/cards.png" alt="cards" width={50} height={25} className="rounded-md"/>
-        <Image src="/stripe.png" alt="stripe" width={50} height={25} className="rounded-md"/>
-      </div>
-      <button
-        type="submit"
-        className="w-full bg-gray-800 hover:bg-gray-900 transition-all duration-300 text-white p-2 rounded-lg cursor-pointer flex items-center justify-center gap-2"
-      >
-        Checkout
-        <ShoppingCart className="w-3 h-3" />
+      <h2 className="text-xl font-medium sm:col-span-2">Card details</h2>
+      <Field
+        id="number"
+        label="Card number"
+        inputMode="numeric"
+        autoComplete="cc-number"
+        placeholder="0000 0000 0000 0000"
+        className="sm:col-span-2"
+        error={errors.number?.message}
+        {...register("number", {
+          onChange: (event) => (event.target.value = formatCardNumber(event.target.value)),
+        })}
+      />
+      <Field
+        id="expiry"
+        label="Expiry date"
+        inputMode="numeric"
+        autoComplete="cc-exp"
+        placeholder="MM/YY"
+        error={errors.expiry?.message}
+        {...register("expiry", {
+          onChange: (event) => (event.target.value = formatExpiry(event.target.value)),
+        })}
+      />
+      <Field
+        id="cvc"
+        label="Security code"
+        inputMode="numeric"
+        autoComplete="cc-csc"
+        placeholder="CVC"
+        maxLength={4}
+        error={errors.cvc?.message}
+        {...register("cvc")}
+      />
+      <Field
+        id="holder"
+        label="Name on card"
+        autoComplete="cc-name"
+        className="sm:col-span-2"
+        error={errors.holder?.message}
+        {...register("holder")}
+      />
+      <button disabled={isSubmitting} className="btn btn-dark min-h-14 sm:col-span-2">
+        {isSubmitting ? "Placing your order…" : `Pay ${formatPrice(total)}`}
       </button>
     </form>
   );

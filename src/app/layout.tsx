@@ -1,42 +1,39 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import "./globals.css";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import { Anton, Inter } from "next/font/google";
 import { ToastContainer } from "react-toastify";
+import Footer from "@/components/Footer";
+import Navbar from "@/components/Navbar";
+import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
+const anton = Anton({ variable: "--font-anton", subsets: ["latin"], weight: "400" });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const description =
+  "Tees, hoodies, jackets and shoes. Search and filter the range, save your favourites and check out as a guest. A demo store by Mohanad Hisham.";
 
 export const metadata: Metadata = {
-  title: "Trendlama: Online Clothing Store",
-  description:
-    "Browse t-shirts, jackets and shoes, filter by category and check out with a cart. A Next.js and TypeScript demo store.",
+  metadataBase: new URL("https://trendlama-shop.vercel.app"),
+  title: { default: "TrendLama | Everyday clothing and shoes", template: "%s | TrendLama" },
+  description,
+  openGraph: { siteName: "TrendLama", type: "website", description },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        <div className="mx-auto p-4 sm:px-0 sm:max-w-xl md:max-w-2xl lg:max-w-3xl xl:max-w-6xl">
-          <Navbar />
+    <html lang="en" className={`${inter.variable} ${anton.variable}`}>
+      <body className="flex min-h-dvh flex-col">
+        <a
+          href="#main"
+          className="btn btn-dark fixed top-2 left-2 z-50 -translate-y-20 focus:translate-y-0"
+        >
+          Skip to content
+        </a>
+        <Navbar />
+        <main id="main" className="flex-1">
           {children}
-          <Footer />
-        </div>
-        <ToastContainer position="bottom-right" />
+        </main>
+        <Footer />
+        <ToastContainer position="bottom-right" autoClose={3500} hideProgressBar />
       </body>
     </html>
   );

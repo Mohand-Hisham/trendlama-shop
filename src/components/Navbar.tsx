@@ -1,36 +1,45 @@
+import { Heart, ShoppingBag } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
+import CategoryLinks from "./CategoryLinks";
+import CountBadge from "./CountBadge";
 import SearchBar from "./SearchBar";
-import { Bell, Home, ShoppingCart } from "lucide-react";
-import ShoppingCartIcon from "./ShoppingCartIcon";
 
-const Navbar = () => {
-  return (
-    <nav className="w-full flex items-center justify-between border-b border-gray-200 pb-4">
-      {/* LEFT */}
-      <Link href="/" className="flex items-center">
-        <Image
-          src="/logo.png"
-          alt="TrendLama"
-          width={36}
-          height={36}
-          className="w-6 h-6 md:w-9 md:h-9"
-        />
-        <p className="hidden md:block text-md font-medium tracking-wider">
-          TRENDLAMA.
-        </p>
+const Navbar = () => (
+  <header className="sticky top-0 z-30 border-b border-line bg-white">
+    <div className="wrap flex h-16 items-center gap-2 lg:gap-8">
+      <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="TrendLama home">
+        <Image src="/logo.png" alt="" width={36} height={36} className="size-9 object-contain" />
+        <span className="hidden text-xl font-semibold tracking-tight min-[400px]:block">
+          TrendLama
+        </span>
       </Link>
-      {/* RIGHT */}
-      <div className="flex items-center gap-6">
-        <SearchBar />
-        <Link href="/">
-          <Home className="w-4 h-4 text-gray-600"/>
+      <nav aria-label="Categories" className="mx-auto hidden lg:block">
+        <Suspense>
+          <CategoryLinks />
+        </Suspense>
+      </nav>
+      <div className="ml-auto flex min-w-0 items-center lg:ml-0">
+        <Suspense>
+          <SearchBar />
+        </Suspense>
+        <Link href="/saved" className="icon-btn ml-1 shrink-0" aria-label="Saved items">
+          <Heart className="size-5" aria-hidden />
+          <CountBadge of="saved" />
         </Link>
-        <Bell className="w-4 h-4 text-gray-600"/>
-        <ShoppingCartIcon/>
+        <Link href="/cart" className="icon-btn shrink-0" aria-label="Your bag">
+          <ShoppingBag className="size-5" aria-hidden />
+          <CountBadge of="bag" />
+        </Link>
       </div>
+    </div>
+    <nav aria-label="Categories" className="wrap overflow-x-auto pb-2 lg:hidden">
+      <Suspense>
+        <CategoryLinks />
+      </Suspense>
     </nav>
-  );
-};
+  </header>
+);
 
 export default Navbar;

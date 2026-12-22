@@ -1,16 +1,21 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import ProductGrid from "@/components/ProductGrid";
 import ProductList from "@/components/ProductList";
+import { products } from "@/data/products";
 
-const ProductsPage = async ({
-  searchParams,
-}: {
-  searchParams: Promise<{ category: string }>;
-}) => {
-  const category = (await searchParams).category;
-  return (
-    <div className="">
-      <ProductList category={category} params="products"/>
-    </div>
-  );
+export const metadata: Metadata = {
+  title: "All products",
+  description: "Search and filter tees, hoodies, jackets and shoes by size, colour and price.",
 };
 
-export default ProductsPage;
+export default function ProductsPage() {
+  return (
+    <div className="wrap py-8 md:py-10">
+      {/* The full range is in the first HTML, then filters from the URL take over. */}
+      <Suspense fallback={<ProductGrid products={products} />}>
+        <ProductList />
+      </Suspense>
+    </div>
+  );
+}

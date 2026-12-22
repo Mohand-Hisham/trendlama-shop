@@ -1,65 +1,51 @@
 import { z } from "zod";
 
-export type ProductType = {
-  id: string | number;
+export type Category = "t-shirts" | "hoodies" | "jackets" | "shoes";
+
+export type ProductColor = {
+  /** Stable id used in URLs and in the saved bag. */
+  id: string;
+  /** What shoppers read. */
+  name: string;
+  hex: string;
+  image: string;
+};
+
+export type Product = {
+  id: number;
   name: string;
   shortDescription: string;
   description: string;
+  details: string[];
   price: number;
+  /** ISO date, used by the "Newest" sort. */
+  addedOn: string;
+  category: Category;
   sizes: string[];
-  colors: string[];
-  images: Record<string, string>;
-  category: string;
+  colors: ProductColor[];
 };
 
-export type ProductsType = ProductType[];
-
-export type CartItemType = ProductType & {
+/** Only references are saved, so names and prices always come from the catalog. */
+export type BagLine = {
+  id: number;
+  size: string;
+  color: string;
   quantity: number;
-  selectedSize: string;
-  selectedColor: string;
 };
 
-export type CartItemsType = CartItemType[];
-
-export const shippingFormSchema = z.object({
-  name: z.string().min(1, "Name is required!"),
-  email: z.email().min(1, "Email is required!"),
+export const deliverySchema = z.object({
+  name: z.string().trim().min(2, "Enter your full name"),
+  email: z.email("Enter an email like name@example.com"),
   phone: z
     .string()
-    .min(7, "Phone number must be between 7 and 10 digits!")
-    .max(10, "Phone number must be between 7 and 10 digits!")
-    .regex(/^\d+$/, "Phone number must contain only numbers!"),
-  address: z.string().min(1, "Address is required!"),
-  city: z.string().min(1, "City is required!"),
+    .trim()
+    .regex(/^\+?[\d\s()-]{7,20}$/, "Enter a phone number with 7 to 15 digits")
+    .refine((value) => {
+      const digits = value.replace(/\D/g, "").length;
+      return digits >= 7 && digits <= 15;
+    }, "Enter a phone number with 7 to 15 digits"),
+  address: z.string().trim().min(5, "Enter your street and building number"),
+  city: z.string().trim().min(2, "Enter your city"),
 });
 
-export type ShippingFormInputs = z.infer<typeof shippingFormSchema>;
-
-export const paymentFormSchema = z.object({
-  cardHolder: z.string().min(1, "Card holder is required!"),
-  cardNumber: z
-    .string()
-    .min(16, "Card Number is required!")
-    .max(16, "Card Number is required!"),
-  expirationDate: z
-    .string()
-    .regex(
-      /^(0[1-9]|1[0-2])\/\d{2}$/,
-      "Expiration date must be in MM/YY format!",
-    ),
-  cvv: z.string().min(3, "CVV is required!").max(3, "CVV is required!"),
-});
-
-export type PaymentFormInputs = z.infer<typeof paymentFormSchema>;
-
-export type CartStoreStateType = {
-  cart: CartItemsType;
-  hasHydrated: boolean;
-};
-
-export type CartStoreActionsType = {
-  addToCart: (product: CartItemType) => void;
-  removeFromCart: (product: CartItemType) => void;
-  clearCart: () => void;
-};
+export type DeliveryDetails = z.infer<typeof deliverySchema>;

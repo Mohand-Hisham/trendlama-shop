@@ -1,12 +1,12 @@
-import { Suspense } from "react";
-import { CartContent } from "./CartContent";
+import type { Metadata } from "next";
+import Bag from "@/components/Bag";
 
-export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Your bag" };
 
 export default function CartPage() {
   return (
-    <Suspense fallback={<div>Loading...</div>}>
-      <CartContent />
-    </Suspense>
+    <div className="wrap min-h-[60vh] py-10">
+      <Bag />
+    </div>
   );
 }
