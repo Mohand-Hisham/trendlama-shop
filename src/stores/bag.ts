@@ -1,11 +1,11 @@
 import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { getColor, getProduct } from "@/data/products";
+import { leftOf } from "@/lib/catalog";
+import { getColor } from "@/lib/labels";
 import { safeStorage } from "@/lib/storage";
-import type { BagLine } from "@/types";
-
-export const MAX_QUANTITY = 10;
+import { type BagLine, MAX_QUANTITY, type Product } from "@/types";
+import { useLoaded } from "./products";
 
 export const lineKey = ({ id, size, color }: Omit<BagLine, "quantity">) =>
   `${id}-${size}-${color}`;
@@ -26,15 +26,13 @@ type BagState = {
 export const migrateBag = (saved: unknown): Pick<BagState, "lines" | "promo"> => {
   const old = (saved as { cart?: Record<string, unknown>[] } | null)?.cart ?? [];
   const lines = old.flatMap((item): BagLine[] => {
-    const product = getProduct(item.id as number);
-    if (!product) return [];
-    const size = String(item.selectedSize ?? "").toUpperCase();
-    if (!product.sizes.includes(size)) return [];
+    const id = Number(item.id);
+    if (!Number.isInteger(id)) return [];
     return [
       {
-        id: product.id,
-        size,
-        color: getColor(product, item.selectedColor as string).id,
+        id,
+        size: String(item.selectedSize ?? "").toUpperCase(),
+        color: String(item.selectedColor ?? ""),
         quantity: clamp(Number(item.quantity)),
       },
     ];
@@ -77,14 +75,33 @@ export const useBag = create<BagState>()(
   ),
 );
 
-/** Joins saved lines with the catalog. Lines for products that no longer exist are skipped. */
-export const withProducts = (lines: BagLine[]) =>
+/** Joins saved lines with their products. Lines the shop no longer sells are skipped. */
+export const withProducts = (lines: BagLine[], byId: Record<number, Product>) =>
   lines.flatMap((line) => {
-    const product = getProduct(line.id);
-    return product
-      ? [{ ...line, key: lineKey(line), product, price: product.price, image: getColor(product, line.color) }]
-      : [];
+    const product = byId[line.id];
+    if (!product?.sizes.includes(line.size)) return [];
+    const image = getColor(product, line.color);
+    return [
+      {
+        ...line,
+        color: image.id,
+        key: lineKey(line),
+        product,
+        price: product.price,
+        image,
+        /** The most of this one a shopper can have. */
+        max: Math.min(MAX_QUANTITY, leftOf(product, image.id, line.size)),
+      },
+    ];
   });
+
+/** Everything in the bag, ready to show, with today's prices and stock. */
+export const useBagItems = () => {
+  const lines = useBag((state) => state.lines);
+  const { byId, ready, failed } = useLoaded(lines.map(({ id }) => id));
+  const items = withProducts(lines, byId);
+  return { items, ready, failed, short: items.filter(({ quantity, max }) => quantity > max) };
+};
 
 const never = () => () => {};
 

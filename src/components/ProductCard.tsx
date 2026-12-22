@@ -3,7 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { groupLabel } from "@/data/products";
+import { leftOf } from "@/lib/catalog";
+import { groupLabel } from "@/lib/labels";
 import { formatPrice } from "@/lib/pricing";
 import type { Product } from "@/types";
 import { useBag } from "@/stores/bag";
@@ -17,6 +18,7 @@ const ProductCard = ({ product, showColors }: { product: Product; showColors: st
   );
   const [choosing, setChoosing] = useState(false);
   const add = useBag((state) => state.add);
+  const sizes = product.sizes.filter((size) => leftOf(product, color.id, size));
 
   const quickAdd = (size: string) => {
     add({ id: product.id, size, color: color.id, quantity: 1 });
@@ -53,7 +55,7 @@ const ProductCard = ({ product, showColors }: { product: Product; showColors: st
         <div className="mt-3">
           {choosing ? (
             <div role="group" aria-label={`Add ${product.name} in size`} className="flex flex-wrap gap-1.5">
-              {product.sizes.map((size, index) => (
+              {sizes.map((size, index) => (
                 <button
                   key={size}
                   autoFocus={index === 0}
@@ -67,10 +69,11 @@ const ProductCard = ({ product, showColors }: { product: Product; showColors: st
           ) : (
             <button
               onClick={() => setChoosing(true)}
-              aria-label={`Quick add ${product.name}`}
+              disabled={!sizes.length}
+              aria-label={sizes.length ? `Quick add ${product.name}` : undefined}
               className="btn btn-soft min-h-11 px-5 text-sm"
             >
-              Quick add
+              {sizes.length ? "Quick add" : "Sold out"}
             </button>
           )}
         </div>

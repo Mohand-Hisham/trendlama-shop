@@ -1,0 +1,21 @@
+import type { Filters, Found } from "@/lib/catalog";
+import type { FindOrder, Order, OrderRequest, Product, Review, ReviewRequest, Reviews } from "@/types";
+
+/** Something the shopper can fix, with the words to show them. */
+export type Problem = { problem: string };
+
+export type Shop = {
+  /** One page of the product list, how many there are in all, and the filters that make sense. */
+  find: (filters: Filters, limit: number) => Promise<Found>;
+  /** Products by id, in the order asked for. Unknown ids are left out. */
+  byIds: (ids: number[]) => Promise<Product[]>;
+  related: (product: Product, count?: number) => Promise<Product[]>;
+  allIds: () => Promise<number[]>;
+  /** Checks prices and stock, takes the stock and saves the order: all of it or nothing. */
+  placeOrder: (request: OrderRequest) => Promise<{ order: Order } | Problem>;
+  findOrder: (wanted: FindOrder) => Promise<Order | null>;
+  reviews: (product: number) => Promise<Reviews>;
+  addReview: (product: number, request: ReviewRequest) => Promise<{ review: Review } | Problem>;
+  /** Counts one use of `key`. False when there were more than `max` within the hour. */
+  allow: (key: string, max: number) => Promise<boolean>;
+};

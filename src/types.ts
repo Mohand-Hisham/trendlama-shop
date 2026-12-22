@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Totals } from "@/lib/pricing";
 
 export type Department = "women" | "men" | "kids";
 
@@ -27,7 +28,11 @@ export type Product = {
   departments: Department[];
   sizes: string[];
   colors: ProductColor[];
+  /** What is left of every colour and size. */
+  stock: Stock[];
 };
+
+export type Stock = { color: string; size: string; left: number };
 
 /** Only references are saved, so names and prices always come from the catalog. */
 export type BagLine = {
@@ -53,3 +58,58 @@ export const deliverySchema = z.object({
 });
 
 export type DeliveryDetails = z.infer<typeof deliverySchema>;
+
+export const MAX_QUANTITY = 10;
+
+/** What the browser sends to place an order. There are no prices in it: the server looks them up. */
+export const orderRequestSchema = z.object({
+  /** Made once per checkout, so pressing "Pay" twice places one order. */
+  requestId: z.uuid(),
+  lines: z
+    .array(
+      z.object({
+        id: z.int().positive(),
+        size: z.string().max(10),
+        color: z.string().max(20),
+        quantity: z.int().min(1).max(MAX_QUANTITY),
+      }),
+    )
+    .min(1)
+    .max(50),
+  promo: z.string().max(20).nullable(),
+  delivery: deliverySchema,
+});
+export type OrderRequest = z.infer<typeof orderRequestSchema>;
+
+export type OrderLine = BagLine & { name: string; colorName: string; image: string; price: number };
+
+export type Order = {
+  number: string;
+  /** ISO date and time. */
+  placedAt: string;
+  lines: OrderLine[];
+  promo: string | null;
+  totals: Totals;
+  delivery: DeliveryDetails;
+};
+
+export const findOrderSchema = z.object({
+  number: z.string().trim().toUpperCase().regex(/^TL-[A-Z0-9]{8}$/, "Enter a number like TL-7K2M9QXA"),
+  email: z.email("Enter the email you ordered with"),
+});
+export type FindOrder = z.infer<typeof findOrderSchema>;
+
+/** Only someone who bought the product can review it, so a review needs their order. */
+export const reviewRequestSchema = findOrderSchema.extend({
+  rating: z.int("Choose a number of stars").min(1).max(5),
+  text: z
+    .string()
+    .trim()
+    .min(10, "Write at least 10 characters")
+    .max(500, "Keep it under 500 characters")
+    .refine((text) => !/https?:|www\./i.test(text), "Links aren't allowed"),
+});
+export type ReviewRequest = z.infer<typeof reviewRequestSchema>;
+
+export type Review = { name: string; rating: number; text: string; placedAt: string };
+export type Reviews = { count: number; average: number; list: Review[] };

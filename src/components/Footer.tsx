@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CATEGORIES, DEPARTMENTS } from "@/data/products";
+import { CATEGORIES, DEPARTMENTS } from "@/lib/labels";
 
 const Footer = () => (
   <footer className="mt-auto border-t border-line text-sm">
@@ -46,6 +46,11 @@ const Footer = () => (
           <li>
             <Link href="/saved" className="inline-block py-1.5 hover:text-ink">
               Saved items
+            </Link>
+          </li>
+          <li>
+            <Link href="/order" className="inline-block py-1.5 hover:text-ink">
+              Find your order
             </Link>
           </li>
         </ul>

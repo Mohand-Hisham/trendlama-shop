@@ -30,3 +30,5 @@ export const getTotals = (
     untilFreeShipping: Math.max(0, cents(FREE_SHIPPING_FROM) - goods) / 100,
   };
 };
+
+export type Totals = ReturnType<typeof getTotals>;

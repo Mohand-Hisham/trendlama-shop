@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import {
   type CardDetails,
@@ -12,7 +13,9 @@ import {
 import { formatPrice } from "@/lib/pricing";
 import Field from "./Field";
 
-const PaymentForm = ({ total, onPaid }: { total: number; onPaid: () => void }) => {
+type Props = { total: number; problem: string; onPaid: () => Promise<void> };
+
+const PaymentForm = ({ total, problem, onPaid }: Props) => {
   const {
     register,
     handleSubmit,
@@ -22,8 +25,8 @@ const PaymentForm = ({ total, onPaid }: { total: number; onPaid: () => void }) =
 
   // Stands in for a payment provider. The card never leaves this form.
   const pay = async () => {
-    await new Promise((resolve) => setTimeout(resolve, 900));
-    onPaid();
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    await onPaid();
   };
 
   return (
@@ -80,6 +83,14 @@ const PaymentForm = ({ total, onPaid }: { total: number; onPaid: () => void }) =
         error={errors.holder?.message}
         {...register("holder")}
       />
+      {problem && (
+        <p role="alert" className="font-medium text-sale sm:col-span-2">
+          {problem}{" "}
+          <Link href="/cart" className="text-ink underline underline-offset-4">
+            Go to your bag
+          </Link>
+        </p>
+      )}
       <button disabled={isSubmitting} className="btn btn-dark min-h-14 sm:col-span-2">
         {isSubmitting ? "Placing your order…" : `Pay ${formatPrice(total)}`}
       </button>

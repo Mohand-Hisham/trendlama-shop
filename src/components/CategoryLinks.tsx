@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { DEPARTMENTS } from "@/data/products";
+import { DEPARTMENTS } from "@/lib/labels";
 
 const links = [...DEPARTMENTS, { id: null, label: "Everything" }];
 

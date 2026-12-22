@@ -4,7 +4,7 @@ A clothing store built with Next.js, with almost 200 products for women, men and
 
 **Live demo:** https://trendlama-shop.vercel.app/
 
-> This is a portfolio project. Products are defined in code and the payment step is a UI demo. No real payments are processed.
+> This is a portfolio project. Orders are saved, but the payment step is a demo: no card is charged and nothing is shipped.
 
 ## Features
 
@@ -16,7 +16,9 @@ A clothing store built with Next.js, with almost 200 products for women, men and
 - **Bag:** change quantities, remove with undo, apply a promo code (`TREND10`) and see how far you are from free shipping. Saved in the browser as references, so names and prices always come from the catalog.
 - **Guest checkout:** delivery, then payment. The address survives a refresh and card details are never stored.
 - **Card checks:** number checksum, expiry date and security code, with a one-click test card.
-- **Order confirmation** with an order number and summary.
+- **Orders:** saved in MongoDB with an order number. Shoppers can find an order again with the number and their email.
+- **Live stock:** every size of every colour has its own stock. Sizes that ran out can't be chosen, and the bag says so when something sold out in the meantime.
+- **Reviews** only from people who ordered the product, one each.
 - **Saved items** page.
 - **Accessible:** real buttons and labels, visible focus, announced results and errors, reduced motion support.
 
@@ -24,25 +26,46 @@ A clothing store built with Next.js, with almost 200 products for women, men and
 
 | Area | Technology |
 | --- | --- |
-| Framework | Next.js 15 (App Router) and React 19. Every page is prerendered |
+| Framework | Next.js 15 (App Router) and React 19 |
+| Database | MongoDB with the official Node.js driver |
 | Language | TypeScript |
 | Styling | Tailwind CSS v4, rules in `DESIGN.md` |
 | State | Zustand with `persist`: bag, saved items, checkout |
 | Forms and validation | React Hook Form and Zod |
-| Tests | Vitest: product data and photos, search, filters, totals, bag, card and form rules |
+| Tests | Vitest: 48 tests for products, search, totals, bag, forms, orders, stock and reviews |
 | Hosting | Vercel |
 
 ## Project structure
 
 ```
 src/
-  app/          Pages: home, products, products/[id], cart, checkout, order, saved
+  app/          Pages, and the API in app/api
   components/   UI, one component per file
-  data/         products.ts (catalog and helpers), range.ts (one line per product)
-  lib/          Search and filters, pricing, card checks, storage
+  data/         The range the shop starts with
+  lib/          Search and filters, pricing, card checks, calls to the API
+  server/       The shop itself: MongoDB, a copy in memory, orders and stock
   stores/       Zustand stores
+scripts/        seed.ts fills the database
 tests/          Vitest
 ```
+
+## How MongoDB is used
+
+| Collection | What is in it |
+| --- | --- |
+| `products` | The range. Colours and the stock of each size are inside the product, because they are always read together |
+| `orders` | What was bought, at the price of that moment, and where it goes. Deleted after 30 days |
+| `reviews` | One per order and product. Deleted after 30 days |
+| `limits` | Counts how often a visitor writes, so nobody can flood the shop. Deleted after an hour |
+
+- **The server decides the price.** The browser sends ids, sizes and quantities. Prices, discount and shipping are worked out from the database.
+- **An order is all or nothing.** Taking the stock and saving the order happen in one transaction. If one item sold out, nothing changes.
+- **The last item is sold once.** Stock only goes down when enough is left, checked in the same step. A test sends 12 orders at the same moment for the last few items.
+- **Paying twice places one order.** Each checkout has its own id, with a unique index on it.
+- **The database checks too.** A rule on `products` refuses stock below zero.
+- **Filters run in the database,** with an aggregation that finds which sizes, colours and categories are worth showing.
+
+Without a connection string the shop runs on the built-in range in memory, so it works right after cloning. If the database can't be reached, people can still look around, and checkout explains that it isn't possible right now.
 
 ## Run it locally
 
@@ -54,6 +77,26 @@ npm run dev
 ```
 
 Open http://localhost:3000. Build for production with `npm run build` and `npm start`, and run the tests with `npm test`.
+
+### Connect MongoDB
+
+1. Make a free cluster on [MongoDB Atlas](https://www.mongodb.com/cloud/atlas/register) and copy its connection string.
+2. Copy `.env.example` to `.env.local` and paste the connection string there. This file is never committed.
+3. Fill the database:
+
+```bash
+npm run db:seed
+```
+
+On Vercel, add the same `MONGODB_URI` under Settings, Environment Variables.
+
+The database tests need a server with transactions, so a replica set or an Atlas cluster. They use their own database and delete it afterwards:
+
+```bash
+MONGODB_TEST_URI="mongodb://127.0.0.1:27017/?replicaSet=rs0" npm test
+```
+
+Without `MONGODB_TEST_URI` they are skipped, and the same rules are tested on the shop in memory.
 
 ## Photos
 

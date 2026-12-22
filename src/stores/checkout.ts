@@ -1,21 +1,14 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { getTotals } from "@/lib/pricing";
 import { safeStorage } from "@/lib/storage";
-import type { BagLine, DeliveryDetails } from "@/types";
-
-export type Order = {
-  number: string;
-  lines: BagLine[];
-  totals: ReturnType<typeof getTotals>;
-  delivery: DeliveryDetails;
-};
+import type { DeliveryDetails, Order } from "@/types";
 
 type CheckoutState = {
   delivery: DeliveryDetails | null;
+  /** The order that was just placed. */
   order: Order | null;
   setDelivery: (delivery: DeliveryDetails) => void;
-  placeOrder: (order: Omit<Order, "number">) => void;
+  finish: (order: Order) => void;
 };
 
 /** Kept for this browser tab only. Card details are never stored. */
@@ -25,12 +18,12 @@ export const useCheckout = create<CheckoutState>()(
       delivery: null,
       order: null,
       setDelivery: (delivery) => set({ delivery }),
-      placeOrder: (order) =>
-        set({
-          delivery: null,
-          order: { ...order, number: `TL-${Date.now().toString(36).slice(-6).toUpperCase()}` },
-        }),
+      finish: (order) => set({ delivery: null, order }),
     }),
-    { name: "trendlama-checkout", storage: createJSONStorage(safeStorage("sessionStorage")) },
+    {
+      name: "trendlama-checkout",
+      version: 1,
+      storage: createJSONStorage(safeStorage("sessionStorage")),
+    },
   ),
 );

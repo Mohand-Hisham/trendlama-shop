@@ -1,12 +1,15 @@
 import type { MetadataRoute } from "next";
-import { products } from "@/data/products";
+import { shop } from "@/server/shop";
 
 const site = "https://trendlama-shop.vercel.app";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const revalidate = 3600;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const ids = await (await shop()).allIds();
   return [
     { url: site },
     { url: `${site}/products` },
-    ...products.map(({ id }) => ({ url: `${site}/products/${id}` })),
+    ...ids.map((id) => ({ url: `${site}/products/${id}` })),
   ];
 }

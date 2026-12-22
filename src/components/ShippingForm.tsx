@@ -23,7 +23,12 @@ const ShippingForm = ({
 
   return (
     <form noValidate onSubmit={handleSubmit(onDone)} className="grid gap-5 sm:grid-cols-2">
-      <h2 className="text-xl font-medium sm:col-span-2">Where should it go?</h2>
+      <div className="sm:col-span-2">
+        <h2 className="text-xl font-medium">Where should it go?</h2>
+        <p className="mt-1 text-mute">
+          This is a demo, so made-up details are fine. Orders are deleted after 30 days.
+        </p>
+      </div>
       <Field
         id="name"
         label="Full name"

@@ -1,4 +1,4 @@
-import { categoryLabel, CATEGORIES, COLORS, DEPARTMENTS } from "@/data/products";
+import { categoryLabel, CATEGORIES, COLORS, DEPARTMENTS } from "@/lib/labels";
 import type { Category, Department, Product } from "@/types";
 
 export const SORTS = [
@@ -46,7 +46,8 @@ export const writeFilters = ({ q, department, category, sizes, colors, sort }: F
 /** How many products the list shows at first, and adds each time. */
 export const PAGE = 24;
 
-const searchText = (product: Product) =>
+/** Everything the search looks at. MongoDB keeps a copy of it on each product. */
+export const searchText = (product: Omit<Product, "stock">) =>
   [
     product.name,
     product.shortDescription,
@@ -71,8 +72,9 @@ const PEOPLE: Record<string, Department> = {
 };
 const SAME: Record<string, string> = { gray: "grey", sneaker: "trainer", pant: "trouser" };
 
-const words = (query: string) =>
-  query
+/** Splits a search into words to look for and people to shop for. */
+export const readQuery = (query: string) => {
+  const words = query
     .toLowerCase()
     .replace(/[-'’]/g, "")
     .split(/\s+/)
@@ -80,17 +82,21 @@ const words = (query: string) =>
     // "hoodies" should find "Hoodie", and "grey" should find "gray".
     .map((word) => (word.length > 3 && !PEOPLE[word] ? word.replace(/s$/, "") : word))
     .map((word) => SAME[word] ?? word);
+  return {
+    words: words.filter((word) => !PEOPLE[word]),
+    people: words.filter((word) => PEOPLE[word]).map((word) => PEOPLE[word]),
+  };
+};
 
 export const filterProducts = (products: Product[], filters: Filters) => {
-  const query = words(filters.q);
+  const { words, people } = readQuery(filters.q);
 
   return products
     .filter((product) => {
       const text = searchText(product);
       return (
-        query.every((word) =>
-          PEOPLE[word] ? product.departments.includes(PEOPLE[word]) : text.includes(word),
-        ) &&
+        words.every((word) => text.includes(word)) &&
+        people.every((id) => product.departments.includes(id)) &&
         (!filters.department || product.departments.includes(filters.department)) &&
         (!filters.category || product.category === filters.category) &&
         (!filters.sizes.length || filters.sizes.some((size) => product.sizes.includes(size))) &&
@@ -99,21 +105,22 @@ export const filterProducts = (products: Product[], filters: Filters) => {
       );
     })
     .sort((a, b) => {
-      if (filters.sort === "price-asc") return a.price - b.price;
-      if (filters.sort === "price-desc") return b.price - a.price;
-      return b.addedOn.localeCompare(a.addedOn);
+      if (filters.sort === "price-asc") return a.price - b.price || a.id - b.id;
+      if (filters.sort === "price-desc") return b.price - a.price || a.id - b.id;
+      return b.addedOn.localeCompare(a.addedOn) || a.id - b.id;
     });
 };
 
-/** Categories, sizes and colours worth offering for the products in view. */
-export const availableOptions = (products: Product[]) => ({
-  categories: CATEGORIES.filter(({ id }) => products.some(({ category }) => category === id)),
-  sizes: sizesOf(products.filter(({ category }) => category !== "shoes")),
-  shoeSizes: sizesOf(products.filter(({ category }) => category === "shoes")),
-  colors: Object.keys(COLORS).filter((id) =>
-    products.some((product) => product.colors.some((color) => color.id === id)),
-  ),
-});
+/** Filters worth offering: only what the products in view really have. */
+export type Options = {
+  /** The categories each department has. */
+  categories: Record<Department, Category[]>;
+  sizes: string[];
+  shoeSizes: string[];
+  colors: string[];
+};
+
+export type Found = { products: Product[]; total: number; options: Options };
 
 const LETTERS = ["XS", "S", "M", "L", "XL", "XXL"];
 // Letters first, then ages such as "2-3Y", then shoe sizes.
@@ -121,7 +128,38 @@ const sizeRank = (size: string) => {
   const index = LETTERS.indexOf(size);
   return index === -1 ? 100 + parseInt(size, 10) : index;
 };
-const sizesOf = (products: Product[]) =>
-  [...new Set(products.flatMap((product) => product.sizes))].sort(
-    (a, b) => sizeRank(a) - sizeRank(b),
+export const sortSizes = (sizes: string[]) =>
+  [...new Set(sizes)].sort((a, b) => sizeRank(a) - sizeRank(b));
+/** In the order the filters show them. */
+export const sortColors = (ids: string[]) => Object.keys(COLORS).filter((id) => ids.includes(id));
+export const sortCategories = (ids: Category[]) =>
+  CATEGORIES.map(({ id }) => id).filter((id) => ids.includes(id));
+
+export const optionsFor = (products: Product[], { department, category }: Filters): Options => {
+  const inView = products.filter(
+    (product) =>
+      (!department || product.departments.includes(department)) &&
+      (!category || product.category === category),
   );
+  const sizes = (shoes: boolean) =>
+    sortSizes(
+      inView.filter((product) => (product.category === "shoes") === shoes).flatMap((p) => p.sizes),
+    );
+  return {
+    categories: Object.fromEntries(
+      DEPARTMENTS.map(({ id }) => [
+        id,
+        sortCategories(
+          products.filter((p) => p.departments.includes(id)).map(({ category }) => category),
+        ),
+      ]),
+    ) as Options["categories"],
+    sizes: sizes(false),
+    shoeSizes: sizes(true),
+    colors: sortColors(inView.flatMap((product) => product.colors.map(({ id }) => id))),
+  };
+};
+
+/** What is left of one colour and size. */
+export const leftOf = (product: Product, color: string, size: string) =>
+  product.stock.find((item) => item.color === color && item.size === size)?.left ?? 0;

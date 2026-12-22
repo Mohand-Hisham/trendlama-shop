@@ -1,8 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import ProductGrid from "@/components/ProductGrid";
-import { CATEGORIES, DEPARTMENTS, products } from "@/data/products";
-import { filterProducts, readFilters } from "@/lib/catalog";
+import { readFilters } from "@/lib/catalog";
+import { CATEGORIES, DEPARTMENTS } from "@/lib/labels";
+import { products } from "@/data/products";
+import { shop } from "@/server/shop";
 
 // One product photo for each department and category tile.
 const FOR = { women: "Tropical Shift Dress", men: "Two-Tone Gilet", kids: "Dino Time Tee" };
@@ -16,8 +18,13 @@ const COVERS = {
 };
 const cover = (name: string) => products.find((product) => product.name === name)!.colors[0].image;
 
-export default function HomePage() {
-  const newest = filterProducts(products, readFilters(new URLSearchParams())).slice(0, 4);
+export const revalidate = 60;
+
+export default async function HomePage() {
+  const { products: newest, total } = await (await shop()).find(
+    readFilters(new URLSearchParams()),
+    4,
+  );
 
   return (
     <>
@@ -93,7 +100,7 @@ export default function HomePage() {
         <div className="mb-6 flex items-end justify-between gap-4">
           <h2 className="text-3xl font-medium tracking-tight">New in</h2>
           <Link href="/products" className="font-medium underline underline-offset-4">
-            See all {products.length}
+            See all {total}
           </Link>
         </div>
         <ProductGrid products={newest} columns={4} />

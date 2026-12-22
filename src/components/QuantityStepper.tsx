@@ -1,16 +1,19 @@
 "use client";
 
 import { Minus, Plus } from "lucide-react";
-import { MAX_QUANTITY } from "@/stores/bag";
+import { MAX_QUANTITY } from "@/types";
 
 const QuantityStepper = ({
   value,
   onChange,
   label,
+  max = MAX_QUANTITY,
 }: {
   value: number;
   onChange: (value: number) => void;
   label: string;
+  /** The most there is of it. */
+  max?: number;
 }) => (
   <div
     role="group"
@@ -30,7 +33,7 @@ const QuantityStepper = ({
     </span>
     <button
       aria-label="Increase quantity"
-      disabled={value >= MAX_QUANTITY}
+      disabled={value >= max}
       onClick={() => onChange(value + 1)}
       className="grid size-11 place-items-center rounded-full hover:bg-neutral-100 disabled:opacity-30"
     >

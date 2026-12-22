@@ -1,8 +1,12 @@
 import { existsSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CATEGORIES, COLORS, DEPARTMENTS, getProduct, groupLabel, products, relatedTo } from "@/data/products";
-import { availableOptions, filterProducts, readFilters, writeFilters } from "@/lib/catalog";
+import { filterProducts, optionsFor, readFilters, writeFilters } from "@/lib/catalog";
+import { CATEGORIES, COLORS, DEPARTMENTS, groupLabel } from "@/lib/labels";
+import { createMemoryShop } from "@/server/memory";
+import { stockedProducts } from "@/server/stock";
 import type { Product } from "@/types";
+
+const products = stockedProducts();
 
 const find = (query: string) => filterProducts(products, readFilters(new URLSearchParams(query)));
 const ids = (query: string) => find(query).map((p) => p.id);
@@ -47,9 +51,10 @@ describe("products", () => {
     for (const { id } of CATEGORIES) expect(find(`category=${id}`).length, id).toBeGreaterThan(15);
   });
 
-  it("suggests similar products for the same people", () => {
+  it("suggests similar products for the same people", async () => {
+    const shop = createMemoryShop();
     for (const p of products) {
-      const related = relatedTo(p);
+      const related = await shop.related(p);
       expect(related).toHaveLength(4);
       for (const other of related) {
         expect(other.id).not.toBe(p.id);
@@ -119,12 +124,13 @@ describe("search and filters", () => {
   });
 
   it("offers only what the products in view have, in reading order", () => {
-    const all = availableOptions(products);
+    const all = optionsFor(products, readFilters(new URLSearchParams()));
     expect(all.sizes.slice(0, 8)).toEqual(["XS", "S", "M", "L", "XL", "XXL", "2-3Y", "4-5Y"]);
     expect(all.shoeSizes[0]).toBe("24");
     expect(all.shoeSizes.at(-1)).toBe("45");
-    const men = availableOptions(find("department=men"));
-    expect(men.categories.map(({ id }) => id)).not.toContain("dresses");
-    expect(availableOptions([getProduct(6)!]).sizes).toEqual([]);
+    expect(all.categories.men).not.toContain("dresses");
+    const shoes = optionsFor(products, readFilters(new URLSearchParams("category=shoes")));
+    expect(shoes.sizes).toEqual([]);
+    expect(shoes.categories).toEqual(all.categories);
   });
 });

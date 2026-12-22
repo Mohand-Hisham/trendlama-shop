@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { cardSchema, formatCardNumber, formatExpiry, isCardNumber, isExpired, testCard } from "@/lib/card";
 import { findPromo, getTotals } from "@/lib/pricing";
-import { lineKey, MAX_QUANTITY, migrateBag, useBag, withProducts } from "@/stores/bag";
-import { deliverySchema } from "@/types";
+import { lineKey, migrateBag, useBag, withProducts } from "@/stores/bag";
+import { deliverySchema, MAX_QUANTITY } from "@/types";
+import { stockedProducts } from "@/server/stock";
 
 describe("totals", () => {
   it("adds shipping below the free shipping limit", () => {
@@ -54,17 +55,28 @@ describe("bag", () => {
     expect(useBag.getState().lines[0].quantity).toBe(1);
   });
 
-  it("upgrades a bag saved by the old version and uses today's price", () => {
+  it("upgrades a bag saved by the old version", () => {
     const { lines } = migrateBag({
       cart: [
         { id: 1, price: 59.9, selectedSize: "m", selectedColor: "purple", quantity: 2 },
-        { id: 1, selectedSize: "xxl", selectedColor: "gray", quantity: 1 },
-        { id: 99, selectedSize: "m", selectedColor: "gray", quantity: 1 },
+        { id: "x", selectedSize: "m", selectedColor: "gray", quantity: 1 },
       ],
     });
     expect(lines).toEqual([{ id: 1, size: "M", color: "purple", quantity: 2 }]);
-    expect(withProducts(lines)[0].price).toBe(39.9);
     expect(migrateBag(null).lines).toEqual([]);
+  });
+
+  it("shows today's price and stock, and skips what is no longer sold", () => {
+    const [product] = stockedProducts();
+    const [first, second] = product.stock;
+    const now = { ...product, price: 12, stock: [{ ...first, left: 3 }, { ...second, left: 50 }] };
+    const of = ({ color, size }: typeof first) => ({ id: product.id, color, size, quantity: 5 });
+    const lines = [of(first), of(second), { ...of(first), size: "XXXL" }, { ...of(first), id: 9999 }];
+    const items = withProducts(lines, { [product.id]: now });
+    expect(items.map(({ price, max }) => [price, max])).toEqual([
+      [12, 3],
+      [12, MAX_QUANTITY],
+    ]);
   });
 });
 

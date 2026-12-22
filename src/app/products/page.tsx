@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import ProductGrid from "@/components/ProductGrid";
 import ProductList from "@/components/ProductList";
-import { products } from "@/data/products";
-import { filterProducts, PAGE, readFilters } from "@/lib/catalog";
+import { PAGE, readFilters } from "@/lib/catalog";
+import { shop } from "@/server/shop";
 
 export const metadata: Metadata = {
   title: "All products",
@@ -11,14 +10,21 @@ export const metadata: Metadata = {
     "Clothes and shoes for women, men and kids. Search and filter by category, size, colour and price.",
 };
 
-const first = filterProducts(products, readFilters(new URLSearchParams())).slice(0, PAGE);
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-export default function ProductsPage() {
+export default async function ProductsPage({ searchParams }: Props) {
+  const params = new URLSearchParams(
+    Object.entries(await searchParams).flatMap(([name, value]) =>
+      typeof value === "string" ? [[name, value]] : [],
+    ),
+  );
+  const show = Math.min(Math.max(PAGE, Number(params.get("show")) || 0), 500);
+  const found = await (await shop()).find(readFilters(params), show);
+
   return (
     <div className="wrap py-8 md:py-10">
-      {/* The newest products are in the first HTML, then filters from the URL take over. */}
-      <Suspense fallback={<ProductGrid products={first} />}>
-        <ProductList />
+      <Suspense>
+        <ProductList found={found} />
       </Suspense>
     </div>
   );

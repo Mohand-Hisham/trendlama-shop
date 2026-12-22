@@ -2,12 +2,11 @@
 
 import { ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
-import { COLORS, DEPARTMENTS, groupLabel, products } from "@/data/products";
+import { useMemo, useState, useTransition } from "react";
+import { CATEGORIES, COLORS, DEPARTMENTS, groupLabel } from "@/lib/labels";
 import {
-  availableOptions,
-  filterProducts,
   type Filters,
+  type Found,
   PAGE,
   readFilters,
   type Sort,
@@ -19,37 +18,37 @@ import ProductGrid from "./ProductGrid";
 const toggled = (values: string[], value: string) =>
   values.includes(value) ? values.filter((v) => v !== value) : [...values, value];
 
-const ProductList = () => {
+/** The page finds the products. This shows them and changes the address, which finds them again. */
+const ProductList = ({ found }: { found: Found }) => {
   const router = useRouter();
   const params = useSearchParams();
   const [open, setOpen] = useState(false);
 
   const filters = useMemo(() => readFilters(params), [params]);
-  const found = useMemo(() => filterProducts(products, filters), [filters]);
+  const [busy, startTransition] = useTransition();
   // In the URL, so going back from a product returns to the same place.
-  const shown = Math.max(PAGE, Number(params.get("show")) || 0);
+  const { products, total, options } = found;
 
-  const inDepartment = products.filter(
-    (p) => !filters.department || p.departments.includes(filters.department),
-  );
-  const { categories } = availableOptions(inDepartment);
-  const options = availableOptions(
-    inDepartment.filter((p) => !filters.category || p.category === filters.category),
+  const categories = CATEGORIES.filter(({ id }) =>
+    (filters.department ? [filters.department] : DEPARTMENTS.map((d) => d.id)).some((department) =>
+      options.categories[department].includes(id),
+    ),
   );
 
   const change = (patch: Partial<Filters>) => {
     const query = writeFilters({ ...filters, ...patch });
-    router.push(query ? `/products?${query}` : "/products", { scroll: false });
+    startTransition(() =>
+      router.push(query ? `/products?${query}` : "/products", { scroll: false }),
+    );
   };
   const showMore = () => {
     const query = new URLSearchParams(writeFilters(filters));
-    query.set("show", String(shown + PAGE));
-    router.replace(`/products?${query}`, { scroll: false });
+    query.set("show", String(products.length + PAGE));
+    startTransition(() => router.replace(`/products?${query}`, { scroll: false }));
   };
   const chooseDepartment = (department: Filters["department"]) => {
     const keeps =
-      !department ||
-      products.some((p) => p.category === filters.category && p.departments.includes(department));
+      !department || !filters.category || options.categories[department].includes(filters.category);
     change({ department, category: keeps ? filters.category : null, sizes: [] });
   };
 
@@ -77,7 +76,7 @@ const ProductList = () => {
         <div>
           <h1 className="text-3xl font-medium tracking-tight">{title}</h1>
           <p className="mt-1 text-mute" aria-live="polite">
-            {found.length} {found.length === 1 ? "product" : "products"}
+            {total} {total === 1 ? "product" : "products"}
           </p>
         </div>
         <div className="flex w-full items-center justify-between gap-3 sm:w-auto">
@@ -215,19 +214,19 @@ const ProductList = () => {
           </FilterGroup>
         </aside>
 
-        {found.length > 0 ? (
-          <div>
+        {total > 0 ? (
+          <div aria-busy={busy} className={busy ? "opacity-60 transition-opacity delay-150" : ""}>
             <ProductGrid
               key={filters.colors.join()}
-              products={found.slice(0, shown)}
+              products={products}
               showColors={filters.colors}
             />
-            {found.length > shown && (
+            {total > products.length && (
               <div className="mt-14 text-center">
                 <p className="mb-4 text-mute">
-                  You have seen {shown} of {found.length}
+                  You have seen {products.length} of {total}
                 </p>
-                <button onClick={showMore} className="btn btn-dark">
+                <button onClick={showMore} disabled={busy} className="btn btn-dark">
                   Show more
                 </button>
               </div>

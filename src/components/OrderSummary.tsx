@@ -2,13 +2,14 @@
 
 import { type FormEvent, useState } from "react";
 import { findPromo, formatPrice, getTotals, PROMO_CODES } from "@/lib/pricing";
-import { useBag, withProducts } from "@/stores/bag";
+import { useBag, useBagItems } from "@/stores/bag";
 
 /** Totals and promo code, shared by the bag and the checkout. */
 const OrderSummary = ({ children }: { children?: React.ReactNode }) => {
-  const { lines, promo, setPromo } = useBag();
+  const { promo, setPromo } = useBag();
+  const { items } = useBagItems();
   const [error, setError] = useState("");
-  const totals = getTotals(withProducts(lines), promo);
+  const totals = getTotals(items, promo);
 
   const apply = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

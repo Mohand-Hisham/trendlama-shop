@@ -4,15 +4,17 @@ import { ChevronDown } from "lucide-react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
-import { getColor, groupLabel } from "@/data/products";
+import { leftOf } from "@/lib/catalog";
+import { getColor, groupLabel } from "@/lib/labels";
 import { formatPrice, FREE_SHIPPING_FROM, SHIPPING_FEE } from "@/lib/pricing";
 import { useBag } from "@/stores/bag";
-import type { Product } from "@/types";
+import { MAX_QUANTITY, type Product, type Reviews } from "@/types";
 import { addedToBag } from "./addedToBag";
 import QuantityStepper from "./QuantityStepper";
 import SaveButton from "./SaveButton";
+import Stars from "./Stars";
 
-const ProductDetail = ({ product }: { product: Product }) => {
+const ProductDetail = ({ product, reviews }: { product: Product; reviews: Reviews }) => {
   const router = useRouter();
   const params = useSearchParams();
   const color = getColor(product, params.get("color"));
@@ -22,13 +24,20 @@ const ProductDetail = ({ product }: { product: Product }) => {
   const sizes = useRef<HTMLDivElement>(null);
   const add = useBag((state) => state.add);
 
+  const left = (option: string) => leftOf(product, color.id, option);
+  const gone = product.sizes.every((option) => !left(option));
+  // The size stays chosen when the colour changes, unless that colour ran out of it.
+  const chosen = size && left(size) ? size : null;
+  const max = chosen ? Math.min(MAX_QUANTITY, left(chosen)) : MAX_QUANTITY;
+  const amount = Math.min(quantity, max);
+
   const addToBag = () => {
-    if (!size) {
+    if (!chosen) {
       setNeedsSize(true);
-      sizes.current?.querySelector("button")?.focus();
+      sizes.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
       return false;
     }
-    add({ id: product.id, size, color: color.id, quantity });
+    add({ id: product.id, size: chosen, color: color.id, quantity: amount });
     return true;
   };
 
@@ -72,6 +81,14 @@ const ProductDetail = ({ product }: { product: Product }) => {
           </div>
           <SaveButton product={product} className="bg-neutral-100 hover:bg-neutral-200" />
         </div>
+        {reviews.count > 0 && (
+          <a href="#reviews" className="mt-3 inline-flex items-center gap-2 py-1 text-sm">
+            <Stars rating={reviews.average} />
+            <span className="underline underline-offset-4">
+              {reviews.count} {reviews.count === 1 ? "review" : "reviews"}
+            </span>
+          </a>
+        )}
         <p className="mt-4 text-2xl font-medium">{formatPrice(product.price)}</p>
         <p className="mt-5 leading-relaxed">{product.description}</p>
         <p className="mt-6">
@@ -92,12 +109,14 @@ const ProductDetail = ({ product }: { product: Product }) => {
             {product.sizes.map((option) => (
               <button
                 key={option}
-                aria-pressed={size === option}
+                aria-pressed={chosen === option}
+                disabled={!left(option)}
+                aria-label={left(option) ? undefined : `${option}, sold out`}
                 onClick={() => {
                   setSize(option);
                   setNeedsSize(false);
                 }}
-                className={`min-h-12 rounded-lg border font-medium hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white ${
+                className={`min-h-12 rounded-lg border font-medium hover:border-ink disabled:border-line disabled:text-mute disabled:line-through aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white ${
                   needsSize ? "border-sale" : "border-hairline"
                 }`}
               >
@@ -110,21 +129,30 @@ const ProductDetail = ({ product }: { product: Product }) => {
               Choose a size first
             </p>
           )}
+          <p role="status" className="mt-2 text-sm font-medium empty:hidden">
+            {gone
+              ? `${color.name} is sold out in every size`
+              : chosen && left(chosen) <= 5
+                ? `Only ${left(chosen)} left in ${chosen}`
+                : ""}
+          </p>
         </div>
 
         <div className="mt-6 flex items-center gap-4">
           <span className="font-medium">Quantity</span>
-          <QuantityStepper value={quantity} onChange={setQuantity} label={product.name} />
+          <QuantityStepper value={amount} onChange={setQuantity} label={product.name} max={max} />
         </div>
 
         <div className="mt-7 grid gap-3 sm:grid-cols-2">
           <button
-            onClick={() => addToBag() && addedToBag(product, color, size!)}
+            disabled={gone}
+            onClick={() => addToBag() && addedToBag(product, color, chosen!)}
             className="btn btn-dark min-h-14"
           >
             Add to bag
           </button>
           <button
+            disabled={gone}
             onClick={() => addToBag() && router.push("/checkout")}
             className="btn btn-soft min-h-14"
           >

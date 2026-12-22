@@ -4,10 +4,14 @@ import { Check } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useRef, useState } from "react";
+import { placeOrder } from "@/lib/api";
 import { getTotals } from "@/lib/pricing";
-import { useBag, useMounted, withProducts } from "@/stores/bag";
+import { useBag, useBagItems, useMounted } from "@/stores/bag";
 import { useCheckout } from "@/stores/checkout";
+import { useProducts } from "@/stores/products";
 import EmptyState from "./EmptyState";
+import Loading from "./Loading";
 import OrderSummary from "./OrderSummary";
 import PaymentForm from "./PaymentForm";
 import ShippingForm from "./ShippingForm";
@@ -18,11 +22,16 @@ const Checkout = () => {
   const mounted = useMounted();
   const router = useRouter();
   const wantsPayment = useSearchParams().get("step") === "payment";
-  const { lines, promo, clear } = useBag();
-  const { delivery, setDelivery, placeOrder } = useCheckout();
-  const items = withProducts(lines);
+  const { promo, clear } = useBag();
+  const { items, ready, failed } = useBagItems();
+  const { delivery, setDelivery, finish } = useCheckout();
+  const [problem, setProblem] = useState("");
+  // One id for the whole checkout, so paying twice by accident places one order.
+  const requestId = useRef("");
+  const load = useProducts((state) => state.load);
 
   if (!mounted) return null;
+  if (!ready) return <Loading failed={failed} />;
   if (items.length === 0) {
     return (
       <EmptyState title="There is nothing to check out" text="Add something to your bag first." />
@@ -32,9 +41,23 @@ const Checkout = () => {
   // Payment needs an address, even if someone opens the payment link directly.
   const step = wantsPayment && delivery ? 1 : 0;
 
-  const finish = () => {
+  const pay = async () => {
     if (!delivery) return;
-    placeOrder({ lines, delivery, totals: getTotals(items, promo) });
+    setProblem("");
+    requestId.current ||= crypto.randomUUID();
+    const result = await placeOrder({
+      requestId: requestId.current,
+      lines: items.map(({ id, size, color, quantity }) => ({ id, size, color, quantity })),
+      promo,
+      delivery,
+    });
+    if ("problem" in result) {
+      setProblem(result.problem);
+      // Prices or stock may have changed, so show the latest.
+      void load(items.map(({ id }) => id));
+      return;
+    }
+    finish(result.order);
     router.push("/order");
     clear();
   };
@@ -83,7 +106,7 @@ const Checkout = () => {
                 Change
               </Link>
             </div>
-            <PaymentForm total={getTotals(items, promo).total} onPaid={finish} />
+            <PaymentForm total={getTotals(items, promo).total} problem={problem} onPaid={pay} />
           </div>
         )}
         <OrderSummary>

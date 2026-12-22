@@ -4,17 +4,19 @@ import Image from "next/image";
 import Link from "next/link";
 import { toast } from "react-toastify";
 import { formatPrice } from "@/lib/pricing";
-import { useBag, useMounted, withProducts } from "@/stores/bag";
+import { useBag, useBagItems, useMounted } from "@/stores/bag";
 import EmptyState from "./EmptyState";
+import Loading from "./Loading";
 import OrderSummary from "./OrderSummary";
 import QuantityStepper from "./QuantityStepper";
 
 const Bag = () => {
   const mounted = useMounted();
-  const { lines, add, remove, setQuantity } = useBag();
-  const items = withProducts(lines);
+  const { add, remove, setQuantity } = useBag();
+  const { items, ready, failed, short } = useBagItems();
 
   if (!mounted) return null;
+  if (!ready) return <Loading failed={failed} />;
   if (items.length === 0) {
     return (
       <EmptyState
@@ -70,12 +72,18 @@ const Bag = () => {
                   <p className="w-full text-mute">
                     {item.image.name}, size {item.size}
                   </p>
+                  {item.quantity > item.max && (
+                    <p role="alert" className="mt-1 w-full text-sm font-medium text-sale">
+                      {item.max ? `Only ${item.max} left` : "Sold out"}
+                    </p>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                   <QuantityStepper
                     value={item.quantity}
                     onChange={(quantity) => setQuantity(item.key, quantity)}
                     label={item.product.name}
+                    max={item.max}
                   />
                   <button
                     onClick={() => removeWithUndo(item)}
@@ -90,9 +98,15 @@ const Bag = () => {
           ))}
         </ul>
         <OrderSummary>
-          <Link href="/checkout" className="btn btn-dark mt-6 min-h-14 w-full">
-            Check out as a guest
-          </Link>
+          {short.length ? (
+            <p className="mt-6 font-medium">
+              Something in your bag ran out. Change or remove it to check out.
+            </p>
+          ) : (
+            <Link href="/checkout" className="btn btn-dark mt-6 min-h-14 w-full">
+              Check out as a guest
+            </Link>
+          )}
         </OrderSummary>
       </div>
     </>
