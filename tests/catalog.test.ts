@@ -1,53 +1,130 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { products } from "@/data/products";
+import { CATEGORIES, COLORS, DEPARTMENTS, getProduct, groupLabel, products, relatedTo } from "@/data/products";
 import { availableOptions, filterProducts, readFilters, writeFilters } from "@/lib/catalog";
+import type { Product } from "@/types";
 
-const find = (query: string) =>
-  filterProducts(products, readFilters(new URLSearchParams(query))).map((p) => p.id);
+const find = (query: string) => filterProducts(products, readFilters(new URLSearchParams(query)));
+const ids = (query: string) => find(query).map((p) => p.id);
+const every = (query: string, test: (product: Product) => boolean) => {
+  const found = find(query);
+  expect(found.length, query).toBeGreaterThan(0);
+  expect(found.filter((p) => !test(p)).map((p) => p.name), query).toEqual([]);
+};
 
-describe("catalog", () => {
-  it("has a photo on disk for every colour, and unique ids", () => {
-    for (const color of products.flatMap((p) => p.colors)) {
-      expect(existsSync(`public${color.image}`), color.image).toBe(true);
-    }
-    expect(new Set(products.map((p) => p.id)).size).toBe(products.length);
+describe("products", () => {
+  it("has a photo on disk for every colour, and no photo left over", () => {
+    const used = products.flatMap((p) => p.colors.map((color) => color.image));
+    for (const image of used) expect(existsSync(`public${image}`), image).toBe(true);
+    expect(new Set(used).size).toBe(used.length);
+    expect(readdirSync("public/products")).toHaveLength(used.length);
   });
 
+  it("has unique ids and names within a department", () => {
+    expect(new Set(products.map((p) => p.id)).size).toBe(products.length);
+    for (const { id } of DEPARTMENTS) {
+      const names = products.filter((p) => p.departments.includes(id)).map((p) => p.name);
+      expect(names.filter((name, i) => names.indexOf(name) !== i), id).toEqual([]);
+    }
+  });
+
+  it("is complete", () => {
+    for (const p of products) {
+      expect(p.sizes.length, p.name).toBeGreaterThan(1);
+      expect(p.price, p.name).toBeGreaterThan(0);
+      expect(p.departments.length, p.name).toBeGreaterThan(0);
+      expect(Date.parse(p.addedOn), p.name).not.toBeNaN();
+      for (const color of p.colors) {
+        expect(color.id in COLORS, `${p.name} ${color.id}`).toBe(true);
+        expect(color.hex, p.name).toMatch(/^#[0-9a-f]{6}$/i);
+      }
+    }
+  });
+
+  it("fills every department and category", () => {
+    for (const { id } of DEPARTMENTS)
+      expect(find(`department=${id}`).length, id).toBeGreaterThan(40);
+    for (const { id } of CATEGORIES) expect(find(`category=${id}`).length, id).toBeGreaterThan(15);
+  });
+
+  it("suggests similar products for the same people", () => {
+    for (const p of products) {
+      const related = relatedTo(p);
+      expect(related).toHaveLength(4);
+      for (const other of related) {
+        expect(other.id).not.toBe(p.id);
+        expect(other.category, p.name).toBe(p.category);
+        expect(other.departments.some((id) => p.departments.includes(id)), p.name).toBe(true);
+      }
+    }
+  });
+
+  it("names groups", () => {
+    expect(groupLabel("dresses", ["women"])).toBe("Women’s dresses");
+    expect(groupLabel("shoes", ["kids"])).toBe("Kids’ shoes");
+    expect(groupLabel("hoodies", ["women", "men"])).toBe("Hoodies and sweats");
+    expect(groupLabel(null, ["men"])).toBe("Men");
+    expect(groupLabel(null, [])).toBe("All products");
+  });
+});
+
+describe("search and filters", () => {
   it("searches names, categories and colours, in any case", () => {
-    expect(find("q=HOODIE")).toEqual([3, 2, 5]);
-    expect(find("q=hoodies")).toEqual([3, 2, 5]);
-    expect(find("q=nike+pink")).toEqual([7]);
-    expect(find("q=t-shirt").sort()).toEqual([1, 4]);
-    expect(find("q=tshirts").sort()).toEqual([1, 4]);
-    expect(find("q=gray").length).toBeGreaterThan(0);
-    expect(find("q=sofa")).toEqual([]);
+    expect(ids("q=HOODIE")).toEqual(ids("q=hoodies"));
+    expect(ids("q=HOODIE")).toEqual(expect.arrayContaining([2, 3, 5]));
+    expect(ids("q=nike+pink")).toEqual([7]);
+    expect(ids("q=t-shirt")).toEqual(ids("q=tshirts"));
+    expect(ids("q=gray")).toEqual(ids("q=grey"));
+    expect(ids("q=sneakers")).toEqual(ids("q=trainers"));
+    expect(ids("q=sofa")).toEqual([]);
+  });
+
+  it("keeps men and women apart in search", () => {
+    every("q=mens+shoes", (p) => p.departments.includes("men") && p.category === "shoes");
+    every("q=women's+hoodie", (p) => p.departments.includes("women"));
+    every("q=kids+dino", (p) => p.departments.includes("kids"));
+    expect(ids("q=men")).not.toEqual(ids("q=women"));
   });
 
   it("combines filters", () => {
-    expect(find("category=hoodies&color=green")).toEqual([3, 2]);
-    expect(find("category=shoes&size=44")).toEqual([6]);
-    expect(find("size=XS,XL").sort()).toEqual([1, 2]);
+    every(
+      "department=men&category=hoodies&color=green&size=XL",
+      (p) =>
+        p.departments.includes("men") &&
+        p.category === "hoodies" &&
+        p.colors.some((color) => color.id === "green") &&
+        p.sizes.includes("XL"),
+    );
+    every("category=shoes&size=44", (p) => p.sizes.includes("44"));
+    every("size=XS,XXL", (p) => p.sizes.includes("XS") || p.sizes.includes("XXL"));
+    expect(find("department=men&category=dresses")).toEqual([]);
   });
 
   it("sorts by price and date", () => {
-    const price = (id: number) => products.find((p) => p.id === id)!.price;
-    const up = find("sort=price-asc").map(price);
+    const up = find("sort=price-asc").map((p) => p.price);
     expect(up).toEqual([...up].sort((a, b) => a - b));
-    expect(find("sort=price-desc").map(price)).toEqual([...up].reverse());
-    expect(find("")[0]).toBe(3);
+    expect(find("sort=price-desc").map((p) => p.price)).toEqual([...up].reverse());
+    const dates = find("").map((p) => p.addedOn);
+    expect(dates).toEqual([...dates].sort().reverse());
   });
 
   it("ignores unknown values in the URL", () => {
-    expect(find("category=gloves&sort=banana")).toHaveLength(products.length);
+    expect(find("category=gloves&department=cats&sort=banana")).toHaveLength(products.length);
   });
 
   it("round-trips filters through the URL", () => {
-    const query = "q=tee&category=t-shirts&size=S%2CM&color=pink&sort=price-asc";
+    const query =
+      "q=tee&department=women&category=t-shirts&size=S%2CM&color=pink&sort=price-asc";
     expect(writeFilters(readFilters(new URLSearchParams(query)))).toBe(query);
   });
 
-  it("orders sizes the way people read them", () => {
-    expect(availableOptions(products).sizes).toEqual(["XS", "S", "M", "L", "XL", "40", "42", "43", "44"]);
+  it("offers only what the products in view have, in reading order", () => {
+    const all = availableOptions(products);
+    expect(all.sizes.slice(0, 8)).toEqual(["XS", "S", "M", "L", "XL", "XXL", "2-3Y", "4-5Y"]);
+    expect(all.shoeSizes[0]).toBe("24");
+    expect(all.shoeSizes.at(-1)).toBe("45");
+    const men = availableOptions(find("department=men"));
+    expect(men.categories.map(({ id }) => id)).not.toContain("dresses");
+    expect(availableOptions([getProduct(6)!]).sizes).toEqual([]);
   });
 });

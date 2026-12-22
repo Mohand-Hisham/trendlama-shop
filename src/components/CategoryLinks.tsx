@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { CATEGORIES } from "@/data/products";
+import { DEPARTMENTS } from "@/data/products";
 
-const links = [{ id: null, label: "All" }, ...CATEGORIES];
+const links = [...DEPARTMENTS, { id: null, label: "Everything" }];
 
 const CategoryLinks = () => {
   const onList = usePathname() === "/products";
-  const current = useSearchParams().get("category");
+  const current = useSearchParams().get("department");
 
   return (
     <ul className="flex gap-1 whitespace-nowrap">
@@ -17,7 +17,7 @@ const CategoryLinks = () => {
         return (
           <li key={label}>
             <Link
-              href={id ? `/products?category=${id}` : "/products"}
+              href={id ? `/products?department=${id}` : "/products"}
               aria-current={active ? "page" : undefined}
               className={`flex min-h-11 items-center px-3 font-medium underline-offset-8 hover:underline ${
                 active ? "underline decoration-2" : ""

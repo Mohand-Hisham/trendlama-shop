@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { categoryLabel } from "@/data/products";
+import { groupLabel } from "@/data/products";
 import { formatPrice } from "@/lib/pricing";
 import type { Product } from "@/types";
 import { useBag } from "@/stores/bag";
@@ -48,7 +48,7 @@ const ProductCard = ({ product, showColors }: { product: Product; showColors: st
         <h3 className="mt-2 font-medium">
           <Link href={`/products/${product.id}?color=${color.id}`}>{product.name}</Link>
         </h3>
-        <p className="text-sm text-mute">{categoryLabel(product.category)}</p>
+        <p className="text-sm text-mute">{groupLabel(product.category, product.departments)}</p>
         <p className="mt-1.5 font-medium">{formatPrice(product.price)}</p>
         <div className="mt-3">
           {choosing ? (

@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { CATEGORIES } from "@/data/products";
+import { CATEGORIES, DEPARTMENTS } from "@/data/products";
 
 const Footer = () => (
   <footer className="mt-auto border-t border-line text-sm">
-    <div className="wrap grid gap-10 py-12 sm:grid-cols-[2fr_1fr_1fr]">
-      <div className="max-w-sm">
+    <div className="wrap grid gap-10 py-12 grid-cols-2 sm:grid-cols-[2fr_1fr_1fr_1fr]">
+      <div className="max-w-sm max-sm:col-span-2">
         <p className="text-lg font-semibold tracking-tight">TrendLama</p>
         <p className="mt-2 text-mute">
           A demo clothing store. Products and prices are samples, no payment is taken and nothing is
@@ -13,6 +13,18 @@ const Footer = () => (
       </div>
       <nav aria-label="Shop">
         <p className="font-medium">Shop</p>
+        <ul className="mt-2 text-mute">
+          {DEPARTMENTS.map(({ id, label }) => (
+            <li key={id}>
+              <Link href={`/products?department=${id}`} className="inline-block py-1.5 hover:text-ink">
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <nav aria-label="Categories">
+        <p className="font-medium">Categories</p>
         <ul className="mt-2 text-mute">
           {CATEGORIES.map(({ id, label }) => (
             <li key={id}>

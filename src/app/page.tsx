@@ -1,11 +1,20 @@
 import Image from "next/image";
 import Link from "next/link";
 import ProductGrid from "@/components/ProductGrid";
-import { CATEGORIES, products } from "@/data/products";
+import { CATEGORIES, DEPARTMENTS, products } from "@/data/products";
 import { filterProducts, readFilters } from "@/lib/catalog";
 
-// One photo per category for the "Shop by category" row.
-const COVERS = { "t-shirts": 4, hoodies: 3, jackets: 8, shoes: 6 } as const;
+// One product photo for each department and category tile.
+const FOR = { women: "Tropical Shift Dress", men: "Two-Tone Gilet", kids: "Dino Time Tee" };
+const COVERS = {
+  "t-shirts": "Rugby Stripe Tee",
+  hoodies: "Bold Hoodie",
+  jackets: "Biker Jacket",
+  trousers: "Flared Jeans",
+  dresses: "Palm Leaf Dress",
+  shoes: "Platform Heels",
+};
+const cover = (name: string) => products.find((product) => product.name === name)!.colors[0].image;
 
 export default function HomePage() {
   const newest = filterProducts(products, readFilters(new URLSearchParams())).slice(0, 4);
@@ -19,7 +28,7 @@ export default function HomePage() {
               Show your style
             </h1>
             <p className="mt-5 max-w-sm text-lg">
-              Tees, hoodies, jackets and shoes you will still want to wear next year.
+              Clothes and shoes for women, men and kids that you will still want to wear next year.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link href="/products" className="btn btn-dark">
@@ -57,6 +66,29 @@ export default function HomePage() {
         </li>
       </ul>
 
+      <section className="wrap pt-12 md:pt-16" aria-label="Shop for">
+        <div className="grid gap-2 sm:grid-cols-3">
+          {DEPARTMENTS.map(({ id, label }) => (
+            <Link
+              key={id}
+              href={`/products?department=${id}`}
+              className="group relative aspect-[5/3] overflow-hidden bg-cloud sm:aspect-[4/5]"
+            >
+              <Image
+                src={cover(FOR[id])}
+                alt=""
+                fill
+                sizes="(min-width: 640px) 33vw, 100vw"
+                className="object-contain object-right transition-transform duration-300 group-hover:scale-105 sm:object-top sm:pb-[clamp(3.5rem,8vw,7rem)]"
+              />
+              <span className="absolute bottom-3 left-4 font-display text-[clamp(3.5rem,8vw,7rem)] leading-none uppercase sm:bottom-4 sm:left-5">
+                {label}
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
       <section className="wrap py-12 md:py-16">
         <div className="mb-6 flex items-end justify-between gap-4">
           <h2 className="text-3xl font-medium tracking-tight">New in</h2>
@@ -69,9 +101,8 @@ export default function HomePage() {
 
       <section className="wrap pb-16">
         <h2 className="mb-6 text-3xl font-medium tracking-tight">Shop by category</h2>
-        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
           {CATEGORIES.map(({ id, label }) => {
-            const cover = products.find((product) => product.id === COVERS[id])!;
             return (
               <Link
                 key={id}
@@ -79,10 +110,10 @@ export default function HomePage() {
                 className="group relative aspect-square overflow-hidden bg-cloud"
               >
                 <Image
-                  src={cover.colors[0].image}
+                  src={cover(COVERS[id])}
                   alt=""
                   fill
-                  sizes="(min-width: 1024px) 25vw, 50vw"
+                  sizes="(min-width: 1024px) 33vw, 50vw"
                   className="object-cover transition-transform duration-300 group-hover:scale-105"
                 />
                 <span className="absolute bottom-3 left-3 rounded-full bg-white px-5 py-2.5 font-medium sm:bottom-5 sm:left-5">

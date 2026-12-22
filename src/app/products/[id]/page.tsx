@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import ProductDetail from "@/components/ProductDetail";
 import ProductGrid from "@/components/ProductGrid";
-import { categoryLabel, getProduct, products } from "@/data/products";
+import { DEPARTMENTS, getProduct, groupLabel, products, relatedTo } from "@/data/products";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -25,10 +25,8 @@ export default async function ProductPage({ params }: Props) {
   const product = getProduct((await params).id);
   if (!product) notFound();
 
-  const related = products
-    .filter((other) => other.id !== product.id)
-    .sort((a, b) => Number(b.category === product.category) - Number(a.category === product.category))
-    .slice(0, 4);
+  // Unisex products belong to no single department, so their links leave it out.
+  const [department] = product.departments.length === 1 ? product.departments : [];
 
   return (
     <div className="wrap py-6 md:py-8">
@@ -37,11 +35,22 @@ export default async function ProductPage({ params }: Props) {
           All products
         </Link>
         {" / "}
+        {department && (
+          <>
+            <Link
+              href={`/products?department=${department}`}
+              className="inline-block py-2 hover:text-ink"
+            >
+              {DEPARTMENTS.find(({ id }) => id === department)!.label}
+            </Link>
+            {" / "}
+          </>
+        )}
         <Link
-          href={`/products?category=${product.category}`}
+          href={`/products?${department ? `department=${department}&` : ""}category=${product.category}`}
           className="inline-block py-2 hover:text-ink"
         >
-          {categoryLabel(product.category)}
+          {groupLabel(product.category, product.departments)}
         </Link>
       </nav>
       <Suspense fallback={<h1 className="text-3xl font-medium">{product.name}</h1>}>
@@ -49,7 +58,7 @@ export default async function ProductPage({ params }: Props) {
       </Suspense>
       <section className="pt-20 pb-8">
         <h2 className="mb-6 text-2xl font-medium tracking-tight">You might also like</h2>
-        <ProductGrid products={related} columns={4} />
+        <ProductGrid products={relatedTo(product)} columns={4} />
       </section>
     </div>
   );

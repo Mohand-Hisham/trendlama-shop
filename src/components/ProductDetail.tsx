@@ -4,7 +4,7 @@ import { ChevronDown } from "lucide-react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
-import { categoryLabel, getColor } from "@/data/products";
+import { getColor, groupLabel } from "@/data/products";
 import { formatPrice, FREE_SHIPPING_FROM, SHIPPING_FEE } from "@/lib/pricing";
 import { useBag } from "@/stores/bag";
 import type { Product } from "@/types";
@@ -35,8 +35,9 @@ const ProductDetail = ({ product }: { product: Product }) => {
   return (
     <div className="grid gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
       <div className="flex flex-col-reverse gap-2 sm:flex-row lg:sticky lg:top-24 lg:self-start">
-        <div role="group" aria-label="Photos by colour" className="flex gap-2 sm:flex-col">
-          {product.colors.map((option) => (
+        {product.colors.length > 1 && (
+          <div role="group" aria-label="Photos by colour" className="flex gap-2 sm:flex-col">
+            {product.colors.map((option) => (
             <button
               key={option.id}
               aria-label={`Show ${option.name}`}
@@ -50,6 +51,7 @@ const ProductDetail = ({ product }: { product: Product }) => {
             </button>
           ))}
         </div>
+        )}
         <div className="relative aspect-[4/5] flex-1 bg-cloud">
           <Image
             src={color.image}
@@ -66,7 +68,7 @@ const ProductDetail = ({ product }: { product: Product }) => {
         <div className="flex items-start justify-between gap-4">
           <div>
             <h1 className="text-3xl font-medium tracking-tight">{product.name}</h1>
-            <p className="mt-1 text-mute">{categoryLabel(product.category)}</p>
+            <p className="mt-1 text-mute">{groupLabel(product.category, product.departments)}</p>
           </div>
           <SaveButton product={product} className="bg-neutral-100 hover:bg-neutral-200" />
         </div>

@@ -3,11 +3,12 @@
 import { ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { categoryLabel, CATEGORIES, products } from "@/data/products";
+import { COLORS, DEPARTMENTS, groupLabel, products } from "@/data/products";
 import {
   availableOptions,
   filterProducts,
   type Filters,
+  PAGE,
   readFilters,
   type Sort,
   SORTS,
@@ -18,8 +19,6 @@ import ProductGrid from "./ProductGrid";
 const toggled = (values: string[], value: string) =>
   values.includes(value) ? values.filter((v) => v !== value) : [...values, value];
 
-const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
-
 const ProductList = () => {
   const router = useRouter();
   const params = useSearchParams();
@@ -27,38 +26,50 @@ const ProductList = () => {
 
   const filters = useMemo(() => readFilters(params), [params]);
   const found = useMemo(() => filterProducts(products, filters), [filters]);
+  // In the URL, so going back from a product returns to the same place.
+  const shown = Math.max(PAGE, Number(params.get("show")) || 0);
+
+  const inDepartment = products.filter(
+    (p) => !filters.department || p.departments.includes(filters.department),
+  );
+  const { categories } = availableOptions(inDepartment);
   const options = availableOptions(
-    products.filter((p) => !filters.category || p.category === filters.category),
+    inDepartment.filter((p) => !filters.category || p.category === filters.category),
   );
 
   const change = (patch: Partial<Filters>) => {
     const query = writeFilters({ ...filters, ...patch });
     router.push(query ? `/products?${query}` : "/products", { scroll: false });
   };
+  const showMore = () => {
+    const query = new URLSearchParams(writeFilters(filters));
+    query.set("show", String(shown + PAGE));
+    router.replace(`/products?${query}`, { scroll: false });
+  };
+  const chooseDepartment = (department: Filters["department"]) => {
+    const keeps =
+      !department ||
+      products.some((p) => p.category === filters.category && p.departments.includes(department));
+    change({ department, category: keeps ? filters.category : null, sizes: [] });
+  };
 
   const applied = [
     filters.q && { label: `“${filters.q}”`, clear: { q: "" } },
-    filters.category && {
-      label: categoryLabel(filters.category),
-      clear: { category: null, sizes: [] },
-    },
     ...filters.sizes.map((size) => ({
       label: `Size ${size}`,
       clear: { sizes: toggled(filters.sizes, size) },
     })),
     ...filters.colors.map((color) => ({
-      label: capital(color === "gray" ? "grey" : color),
+      label: COLORS[color]?.label ?? color,
       clear: { colors: toggled(filters.colors, color) },
     })),
   ].filter((item) => !!item);
 
-  const clearAll = () => change({ q: "", category: null, sizes: [], colors: [] });
+  const clearAll = () => change({ q: "", department: null, category: null, sizes: [], colors: [] });
 
   const title = filters.q
     ? `Results for “${filters.q}”`
-    : filters.category
-      ? categoryLabel(filters.category)
-      : "All products";
+    : groupLabel(filters.category, filters.department ? [filters.department] : []);
 
   return (
     <>
@@ -96,6 +107,51 @@ const ProductList = () => {
         </div>
       </div>
 
+      <div className="mt-6 grid gap-2">
+        <div role="group" aria-label="Shop for" className="flex flex-wrap gap-2">
+          <button
+            className="chip"
+            aria-pressed={!filters.department}
+            onClick={() => chooseDepartment(null)}
+          >
+            Everyone
+          </button>
+          {DEPARTMENTS.map(({ id, label }) => (
+            <button
+              key={id}
+              className="chip"
+              aria-pressed={filters.department === id}
+              onClick={() => chooseDepartment(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div
+          role="group"
+          aria-label="Category"
+          className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
+        >
+          <button
+            className="chip shrink-0"
+            aria-pressed={!filters.category}
+            onClick={() => change({ category: null, sizes: [] })}
+          >
+            Everything
+          </button>
+          {categories.map(({ id, label }) => (
+            <button
+              key={id}
+              className="chip shrink-0"
+              aria-pressed={filters.category === id}
+              onClick={() => change({ category: id, sizes: [] })}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {applied.length > 0 && (
         <div className="mt-5 flex flex-wrap items-center gap-2" aria-label="Applied filters" role="group">
           {applied.map(({ label, clear }) => (
@@ -118,55 +174,65 @@ const ProductList = () => {
         <aside
           id="filters"
           aria-label="Filters"
-          className={`${open ? "grid" : "hidden"} content-start gap-7 lg:sticky lg:top-24 lg:grid lg:self-start`}
+          className={`${open ? "grid" : "hidden"} content-start gap-7 lg:sticky lg:top-20 lg:grid lg:max-h-[calc(100dvh-5rem)] lg:self-start lg:overflow-y-auto lg:py-1 lg:pl-0.5 lg:[scrollbar-width:thin]`}
         >
-          <FilterGroup title="Category">
-            <button
-              className="chip"
-              aria-pressed={!filters.category}
-              onClick={() => change({ category: null, sizes: [] })}
-            >
-              All
-            </button>
-            {CATEGORIES.map(({ id, label }) => (
-              <button
-                key={id}
-                className="chip"
-                aria-pressed={filters.category === id}
-                onClick={() => change({ category: id, sizes: [] })}
-              >
-                {label}
-              </button>
-            ))}
-          </FilterGroup>
-          <FilterGroup title="Size">
-            {options.sizes.map((size) => (
-              <button
-                key={size}
-                className="chip min-w-12 justify-center px-3"
-                aria-pressed={filters.sizes.includes(size)}
-                onClick={() => change({ sizes: toggled(filters.sizes, size) })}
-              >
-                {size}
-              </button>
-            ))}
-          </FilterGroup>
+          {[
+            { title: "Size", sizes: options.sizes },
+            { title: "Shoe size (EU)", sizes: options.shoeSizes },
+          ].map(
+            ({ title, sizes }) =>
+              sizes.length > 0 && (
+                <FilterGroup key={title} title={title}>
+                  {sizes.map((size) => (
+                    <button
+                      key={size}
+                      className="chip min-w-12 justify-center px-3"
+                      aria-pressed={filters.sizes.includes(size)}
+                      onClick={() => change({ sizes: toggled(filters.sizes, size) })}
+                    >
+                      {size}
+                    </button>
+                  ))}
+                </FilterGroup>
+              ),
+          )}
           <FilterGroup title="Colour">
             {options.colors.map((color) => (
               <button
                 key={color}
-                className="chip"
+                className="chip pr-3.5 pl-2.5"
                 aria-pressed={filters.colors.includes(color)}
                 onClick={() => change({ colors: toggled(filters.colors, color) })}
               >
-                {capital(color === "gray" ? "grey" : color)}
+                <span
+                  aria-hidden
+                  className="size-5 rounded-full ring-1 ring-hairline"
+                  style={{ backgroundColor: COLORS[color].hex }}
+                />
+                {COLORS[color].label}
               </button>
             ))}
           </FilterGroup>
         </aside>
 
         {found.length > 0 ? (
-          <ProductGrid key={filters.colors.join()} products={found} showColors={filters.colors} />
+          <div>
+            <ProductGrid
+              key={filters.colors.join()}
+              products={found.slice(0, shown)}
+              showColors={filters.colors}
+            />
+            {found.length > shown && (
+              <div className="mt-14 text-center">
+                <p className="mb-4 text-mute">
+                  You have seen {shown} of {found.length}
+                </p>
+                <button onClick={showMore} className="btn btn-dark">
+                  Show more
+                </button>
+              </div>
+            )}
+          </div>
         ) : (
           <div className="bg-cloud px-6 py-20 text-center">
             <h2 className="text-2xl font-medium">Nothing matches that</h2>

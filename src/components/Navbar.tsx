@@ -15,7 +15,7 @@ const Navbar = () => (
           TrendLama
         </span>
       </Link>
-      <nav aria-label="Categories" className="mx-auto hidden lg:block">
+      <nav aria-label="Departments" className="mx-auto hidden lg:block">
         <Suspense>
           <CategoryLinks />
         </Suspense>
@@ -34,7 +34,7 @@ const Navbar = () => (
         </Link>
       </div>
     </div>
-    <nav aria-label="Categories" className="wrap overflow-x-auto pb-2 lg:hidden">
+    <nav aria-label="Departments" className="wrap overflow-x-auto pb-2 lg:hidden">
       <Suspense>
         <CategoryLinks />
       </Suspense>

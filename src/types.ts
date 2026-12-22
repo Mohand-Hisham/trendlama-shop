@@ -1,6 +1,8 @@
 import { z } from "zod";
 
-export type Category = "t-shirts" | "hoodies" | "jackets" | "shoes";
+export type Department = "women" | "men" | "kids";
+
+export type Category = "t-shirts" | "hoodies" | "jackets" | "trousers" | "dresses" | "shoes";
 
 export type ProductColor = {
   /** Stable id used in URLs and in the saved bag. */
@@ -21,6 +23,8 @@ export type Product = {
   /** ISO date, used by the "Newest" sort. */
   addedOn: string;
   category: Category;
+  /** Some products are for more than one. */
+  departments: Department[];
   sizes: string[];
   colors: ProductColor[];
 };
