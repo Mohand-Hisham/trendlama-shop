@@ -3,6 +3,7 @@ import { Anton, Inter } from "next/font/google";
 import { ToastContainer } from "react-toastify";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
+import PageContent from "@/components/PageContent";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
@@ -30,7 +31,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </a>
         <Navbar />
         <main id="main" className="flex-1">
-          {children}
+          <PageContent>{children}</PageContent>
         </main>
         <Footer />
         <ToastContainer position="bottom-right" autoClose={3500} hideProgressBar />
