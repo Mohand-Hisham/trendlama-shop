@@ -30,6 +30,7 @@ export const shop = async (): Promise<Shop> => {
   return {
     ...memory,
     placeOrder: offline,
+    orderFor: offline,
     findOrder: offline,
     ordersOf: offline,
     forget: offline,

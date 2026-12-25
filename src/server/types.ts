@@ -16,6 +16,8 @@ export type Shop = {
   allIds: () => Promise<number[]>;
   /** Checks prices and stock, takes the stock, saves the order and gets paid: all of it or nothing. */
   placeOrder: (request: OrderRequest, user?: string, pay?: Pay) => Promise<{ order: Order } | Problem>;
+  /** The order of one checkout, if it was placed. */
+  orderFor: (requestId: string) => Promise<Order | null>;
   findOrder: (wanted: FindOrder) => Promise<Order | null>;
   /** What someone ordered while logged in, newest first. */
   ordersOf: (user: string) => Promise<Order[]>;

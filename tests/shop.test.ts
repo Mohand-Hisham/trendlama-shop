@@ -1,14 +1,18 @@
 import { MongoClient } from "mongodb";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { filterProducts, leftOf, optionsFor, readFilters, SORTS } from "@/lib/catalog";
 import { CATEGORIES, COLORS, DEPARTMENTS } from "@/lib/labels";
+import { placePaidOrder } from "@/server/checkout";
 import { collections } from "@/server/db";
 import { createMemoryShop } from "@/server/memory";
 import { createMongoShop } from "@/server/mongo";
+import { priceOrder } from "@/server/orders";
 import { seed } from "@/server/seed";
 import { stockedProducts } from "@/server/stock";
+import { createPayments } from "@/server/stripe";
 import type { Shop } from "@/server/types";
 import { type Order, type OrderRequest, orderRequestSchema, reviewRequestSchema } from "@/types";
+import { fakeStripe } from "./stripe";
 
 const products = stockedProducts();
 const filters = (query: string) => readFilters(new URLSearchParams(query));
@@ -269,6 +273,31 @@ describe.skipIf(!uri)("shop in MongoDB", () => {
     expect(a).toHaveProperty("order");
     expect(b).toEqual(a);
     expect(taken).toBe(1);
+  });
+
+  it("never refunds an order because of a broken second try", async () => {
+    const stripe = fakeStripe();
+    // Slow, so the second try comes in while the first one is taking the money.
+    const { capture } = stripe.api.paymentIntents;
+    stripe.api.paymentIntents.capture = async (...args: Parameters<typeof capture>) => {
+      const done = await capture(...args);
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      return done;
+    };
+    const mongo = createMongoShop(db);
+    const pay = createPayments(stripe.api);
+    const body = request([{ ...plenty.line, quantity: 1 }]);
+    const priced = priceOrder(body, products);
+    if ("problem" in priced) throw new Error(priced.problem);
+    const payment = (await pay.start(body.requestId, priced.order)).clientSecret.split("_secret")[0];
+    stripe.authorize(payment);
+
+    const good = placePaidOrder(mongo, pay, { ...body, payment });
+    await vi.waitUntil(() => stripe.get(payment).status === "succeeded", { interval: 5 });
+    const lines = [{ ...body.lines[0], id: 999999 }];
+    expect(await placePaidOrder(mongo, pay, { ...body, lines, payment })).toHaveProperty("problem");
+    expect(await good).toHaveProperty("order");
+    expect(stripe.refunded).toEqual([]);
   });
 
   it("can be seeded again: stock is full, orders stay, old products go", async () => {

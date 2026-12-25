@@ -15,7 +15,10 @@ export type StripeApi = {
 const CHANGED: Problem = {
   problem: "The total changed. Check it and pay again.",
 };
-const UNPAID: Problem = { problem: "The payment didn't go through. Try again." };
+const USED: Problem = {
+  problem: "This payment was already used for an order, so don't pay again.",
+};
+export const UNPAID: Problem = { problem: "The payment didn't go through. Try again." };
 
 /**
  * Paying takes two steps. The browser gets the bank to hold the money, and the shop only takes it
@@ -42,35 +45,41 @@ export const createPayments = (stripe: StripeApi) => {
       return { clientSecret: client_secret!, amount };
     },
 
-    /** Takes the money for an order, if it is the right amount. Safe to run again. */
-    take:
-      (id: string, requestId: string): Pay =>
-      async ({ number, totals }) => {
+    /** The payment that came with a request to place an order. */
+    hold: (id: string, requestId: string) => {
+      // Only the request that took the money may give it back. Any other one could be a second try
+      // of an order that is being saved right now.
+      let tried = false;
+
+      /** Takes the money, if it is the right amount. The database may run this again. */
+      const take: Pay = async ({ number, totals }) => {
         const payment = await paymentFor(id, requestId);
         if (!payment) return UNPAID;
         if (payment.amount !== cents(totals.total) || payment.currency !== CURRENCY) return CHANGED;
         const metadata = { order: number };
-        if (payment.status === "requires_capture")
+        if (payment.status === "requires_capture") {
+          tried = true;
           await stripe.paymentIntents.capture(id, { metadata });
-        // An earlier try took the money, but its order couldn't be saved.
-        else if (payment.status === "succeeded") await stripe.paymentIntents.update(id, { metadata });
-        else return UNPAID;
-      },
+        } else if (payment.status !== "succeeded") return UNPAID;
+        else if (tried) await stripe.paymentIntents.update(id, { metadata });
+        else return USED;
+      };
 
-    /** Gives the money back when there is no order. */
-    release: async (id: string, requestId: string) => {
-      const payment = await paymentFor(id, requestId);
-      if (payment?.status === "requires_capture") await stripe.paymentIntents.cancel(id);
-      if (payment?.status === "succeeded") {
-        await stripe.refunds.create({ payment_intent: id });
-        // Stripe still calls it "succeeded" after a refund, so make sure it never pays for an order.
-        await stripe.paymentIntents.update(id, { metadata: { requestId: "" } });
-      }
+      /** Lets the money go when there is no order. False when it was taken by another request. */
+      const release = async () => {
+        const payment = await paymentFor(id, requestId);
+        if (payment?.status === "requires_capture") await stripe.paymentIntents.cancel(id);
+        if (payment?.status !== "succeeded") return true;
+        if (tried) await stripe.refunds.create({ payment_intent: id });
+        return tried;
+      };
+
+      return { take, release, tried: () => tried };
     },
   };
 };
 
-type Payments = ReturnType<typeof createPayments>;
+export type Payments = ReturnType<typeof createPayments>;
 
 /**
  * Nothing in this shop is real, so it must never take real money: only Stripe's test keys count.

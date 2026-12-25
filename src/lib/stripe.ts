@@ -5,7 +5,10 @@ let loading: Promise<Stripe | null> | undefined;
 
 /** Gets Stripe the first time someone wants to pay with it, so other pages don't load it. */
 export const getStripe = (key: string) =>
-  (loading ??= loadStripe(key).catch(() => {
+  (loading ??= loadStripe(key, {
+    // The badge that Stripe floats over the page in test mode.
+    developerTools: { assistant: { enabled: false } },
+  }).catch(() => {
     // Blocked or offline. Forget it, so the next try starts again.
     loading = undefined;
     return null;

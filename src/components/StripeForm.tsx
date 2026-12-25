@@ -2,9 +2,10 @@
 
 import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
 import type { Stripe, StripeError } from "@stripe/stripe-js";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { cents, CURRENCY } from "@/lib/pricing";
 import { appearance, fonts, getStripe } from "@/lib/stripe";
+import { useCheckout } from "@/stores/checkout";
 import PayButton from "./PayButton";
 
 const TEST_CARD = "4242 4242 4242 4242";
@@ -71,14 +72,15 @@ const CardForm = ({ total, problem, onProblem, onStart, onPaid }: FormProps) => 
   const elements = useElements();
   const [state, setState] = useState<"loading" | "ready" | "failed" | "busy">("loading");
   const [copied, setCopied] = useState(false);
-  // Kept between tries, so a payment that already went through is never made twice.
-  const secret = useRef("");
+  const setSecret = useCheckout((state) => state.setSecret);
 
   const attempt = async () => {
     if (!stripe || !elements) return;
+    // A payment that already went through is never made twice.
+    let { secret } = useCheckout.getState();
     let canUse = false;
-    if (secret.current) {
-      const { paymentIntent, error } = await stripe.retrievePaymentIntent(secret.current);
+    if (secret) {
+      const { paymentIntent, error } = await stripe.retrievePaymentIntent(secret);
       if (error) return onProblem(NO_STRIPE);
       const { id, status, amount } = paymentIntent;
       if (status === "requires_capture" || status === "succeeded") return finish(id);
@@ -87,13 +89,19 @@ const CardForm = ({ total, problem, onProblem, onStart, onPaid }: FormProps) => 
 
     // Checks the fields. Stripe shows what is wrong next to each one.
     const { error: incomplete } = await elements.submit();
-    if (incomplete) return;
-    if (!canUse) secret.current = (await onStart()) ?? "";
-    if (!secret.current) return;
+    if (incomplete) {
+      if (incomplete.type !== "validation_error") onProblem(explain(incomplete));
+      return;
+    }
+    if (!canUse) {
+      secret = (await onStart()) ?? "";
+      setSecret(secret);
+    }
+    if (!secret) return;
 
     const { paymentIntent, error } = await stripe.confirmPayment({
       elements,
-      clientSecret: secret.current,
+      clientSecret: secret,
       confirmParams: { return_url: window.location.href },
       redirect: "if_required",
     });
@@ -103,7 +111,7 @@ const CardForm = ({ total, problem, onProblem, onStart, onPaid }: FormProps) => 
   };
 
   const finish = async (payment: string) => {
-    if (!(await onPaid(payment))) secret.current = "";
+    if (!(await onPaid(payment))) setSecret("");
   };
 
   const pay = async (event: FormEvent) => {
@@ -134,8 +142,8 @@ const CardForm = ({ total, problem, onProblem, onStart, onPaid }: FormProps) => 
         <p>
           Stripe is in test mode. Don&apos;t enter a real card.
           <span className="block">
-            Use <span className="font-medium whitespace-nowrap">{TEST_CARD}</span>, any future date
-            and any code.
+            Use <span className="font-medium whitespace-nowrap">{TEST_CARD}</span> with any future
+            date and made-up details.
           </span>
         </p>
         <button

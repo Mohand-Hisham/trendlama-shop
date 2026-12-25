@@ -102,6 +102,11 @@ export const createMongoShop = (db: Db): Shop => {
     return order && toOrder(order);
   };
 
+  const orderFor: Shop["orderFor"] = async (requestId) => {
+    const order = await orders.findOne({ requestId });
+    return order && toOrder(order);
+  };
+
   return {
     find: async (filters, limit) => {
       const filter = toFilter(filters);
@@ -153,8 +158,8 @@ export const createMongoShop = (db: Db): Shop => {
         .toArray(),
 
     placeOrder: async (request, user, pay) => {
-      const before = await orders.findOne({ requestId: request.requestId });
-      if (before) return { order: toOrder(before) };
+      const before = await orderFor(request.requestId);
+      if (before) return { order: before };
       try {
         return await db.client.withSession((session) =>
           // Everything in here happens together, or not at all.
@@ -193,12 +198,14 @@ export const createMongoShop = (db: Db): Shop => {
         const stopped = error instanceof Stop;
         if (!stopped && !isDuplicate(error)) throw error;
         // The same checkout was sent twice at once. The other one won, maybe with the last item.
-        const winner = await orders.findOne({ requestId: request.requestId });
-        if (winner) return { order: toOrder(winner) };
+        const winner = await orderFor(request.requestId);
+        if (winner) return { order: winner };
         if (stopped) return error.reason;
         throw error;
       }
     },
+
+    orderFor,
 
     findOrder,
 

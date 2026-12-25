@@ -13,14 +13,14 @@ type Props = {
 const PayButton = ({ total, problem, busy, waiting }: Props) => (
   <>
     {problem && (
-      <p role="alert" className="font-medium text-sale sm:col-span-2">
+      <p role="alert" className="font-medium text-sale col-span-full">
         {problem}{" "}
         <Link href="/cart" className="text-ink underline underline-offset-4">
           Go to your bag
         </Link>
       </p>
     )}
-    <button disabled={busy || waiting} className="btn btn-dark min-h-14 sm:col-span-2">
+    <button disabled={busy || waiting} className="btn btn-dark min-h-14 col-span-full">
       {busy ? "Placing your order…" : `Pay ${formatPrice(total)}`}
     </button>
   </>

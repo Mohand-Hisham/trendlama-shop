@@ -79,6 +79,7 @@ export const createMemoryShop = (products = stockedProducts()): Shop => {
         throw error;
       }
     },
+    orderFor: async (requestId) => orders.get(requestId) ?? null,
     findOrder,
     ordersOf: async (user) => [...orders.values()].filter((o) => owners.get(o) === user).reverse(),
     forget: async (user) => {

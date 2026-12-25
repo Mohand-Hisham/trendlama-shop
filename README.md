@@ -36,7 +36,7 @@ A clothing store built with Next.js, with 230 products for women, men and kids. 
 | Styling | Tailwind CSS v4, rules in `DESIGN.md` |
 | State | Zustand with `persist`: bag, saved items, checkout |
 | Forms and validation | React Hook Form and Zod |
-| Tests | Vitest: 83 tests for products, search, totals, bag, forms, orders, payments, stock, reviews and accounts |
+| Tests | Vitest: 88 tests for products, search, totals, bag, forms, orders, payments, stock, reviews and accounts |
 | Hosting | Vercel |
 
 ## Project structure
@@ -136,7 +136,7 @@ Then set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Without them the button 
 2. Copy the two [test keys](https://dashboard.stripe.com/test/apikeys), and set `STRIPE_SECRET_KEY` (starts with `sk_test_`) and `STRIPE_PUBLISHABLE_KEY` (starts with `pk_test_`) in `.env.local`, or in the project settings on Vercel.
 3. Build or deploy again, because the checkout page is made during the build.
 
-Pay with `4242 4242 4242 4242`, any future date and any code. Other cards to try: `4000 0025 0000 3155` asks for a bank check, and `4000 0000 0000 9995` is declined. Without the keys the checkout only offers the demo card.
+Pay with `4242 4242 4242 4242`, any future date and made-up details. Other cards to try: `4000 0025 0000 3155` asks for a bank check, and `4000 0000 0000 9995` is declined. Without the keys the checkout only offers the demo card.
 
 The database tests need a server with transactions, so a replica set or an Atlas cluster. They use their own database and delete it afterwards:
 

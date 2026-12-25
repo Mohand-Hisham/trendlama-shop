@@ -4,7 +4,7 @@ import { Check } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { placeOrder, startPayment } from "@/lib/api";
 import { useSession } from "@/lib/auth";
 import { cents, getTotals } from "@/lib/pricing";
@@ -32,16 +32,19 @@ const Checkout = ({ stripeKey }: Props) => {
   const wantsPayment = useSearchParams().get("step") === "payment";
   const { promo, clear } = useBag();
   const { items, ready, failed } = useBagItems();
-  const { delivery, setDelivery, finish } = useCheckout();
+  const { delivery, setDelivery, begin, finish } = useCheckout();
   const [problem, setProblem] = useState("");
   const [payWith, setPayWith] = useState<PayWith>(stripeKey ? "stripe" : "demo");
-  // One id for the whole checkout, so paying twice by accident places one order.
-  const requestId = useRef("");
   const load = useProducts((state) => state.load);
   const { data: session, isPending } = useSession();
 
+  // The session is looked up again when someone comes back to this tab. Waiting for that would
+  // take the payment form away, with everything typed in it.
+  const [known, setKnown] = useState(false);
+  if (!isPending && !known) setKnown(true);
+
   if (!mounted) return null;
-  if (!ready || isPending) return <Loading failed={failed} />;
+  if (!ready || !known) return <Loading failed={failed} />;
   if (items.length === 0) {
     return (
       <EmptyState title="There is nothing to check out" text="Add something to your bag first." />
@@ -53,15 +56,12 @@ const Checkout = ({ stripeKey }: Props) => {
 
   const { total } = getTotals(items, promo);
 
-  const request = () => {
-    requestId.current ||= crypto.randomUUID();
-    return {
-      requestId: requestId.current,
-      lines: items.map(({ id, size, color, quantity }) => ({ id, size, color, quantity })),
-      promo,
-      delivery: delivery!,
-    };
-  };
+  const request = () => ({
+    requestId: begin(),
+    lines: items.map(({ id, size, color, quantity }) => ({ id, size, color, quantity })),
+    promo,
+    delivery: delivery!,
+  });
 
   // Prices or stock may have changed, so show the latest.
   const refuse = (words: string) => {
