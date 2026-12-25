@@ -87,7 +87,8 @@ export type Payments = ReturnType<typeof createPayments>;
  */
 const testKeys = () => {
   const { STRIPE_SECRET_KEY: secret = "", STRIPE_PUBLISHABLE_KEY: publishable = "" } = process.env;
-  if (/^[sr]k_test_/.test(secret) && publishable.startsWith("pk_test_")) return { secret, publishable };
+  // "rkcs" is what a sandbox without an account gets.
+  if (/^(sk|rk|rkcs)_test_/.test(secret) && publishable.startsWith("pk_test_")) return { secret, publishable };
   if (secret || publishable)
     console.warn("Stripe is off: it needs both STRIPE_SECRET_KEY and STRIPE_PUBLISHABLE_KEY, as test keys.");
   return null;

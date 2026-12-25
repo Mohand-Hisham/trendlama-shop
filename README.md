@@ -133,8 +133,10 @@ Then set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Without them the button 
 ### Stripe
 
 1. Create a free [Stripe](https://dashboard.stripe.com/register) account and stay in test mode.
-2. Copy the two [test keys](https://dashboard.stripe.com/test/apikeys), and set `STRIPE_SECRET_KEY` (starts with `sk_test_`) and `STRIPE_PUBLISHABLE_KEY` (starts with `pk_test_`) in `.env.local`, or in the project settings on Vercel.
+2. Copy the two [test keys](https://dashboard.stripe.com/test/apikeys), and set `STRIPE_SECRET_KEY` (starts with `sk_test_` or `rkcs_test_`) and `STRIPE_PUBLISHABLE_KEY` (starts with `pk_test_`) in `.env.local`, or in the project settings on Vercel.
 3. Build or deploy again, because the checkout page is made during the build.
+
+No account yet? `npx @stripe/cli sandbox create --email you@example.com` gives test keys that work for 7 days, and a link to keep them.
 
 Pay with `4242 4242 4242 4242`, any future date and made-up details. Other cards to try: `4000 0025 0000 3155` asks for a bank check, and `4000 0000 0000 9995` is declined. Without the keys the checkout only offers the demo card.
 

@@ -182,9 +182,11 @@ describe("Stripe keys", () => {
   };
 
   it("turn Stripe on when both are test keys", () => {
-    use("sk_test_x", "pk_test_x");
-    expect(stripeKey()).toBe("pk_test_x");
-    expect(payments()).not.toBeNull();
+    for (const secret of ["sk_test_x", "rk_test_x", "rkcs_test_x"]) {
+      use(secret, "pk_test_x");
+      expect(stripeKey()).toBe("pk_test_x");
+      expect(payments()).not.toBeNull();
+    }
   });
 
   it("leave it off when one is missing, mixed up or real", () => {
@@ -196,6 +198,7 @@ describe("Stripe keys", () => {
       ["sk_test_x", ""],
       ["pk_test_x", "sk_test_x"],
       ["sk_live_x", "pk_live_x"],
+      ["rk_live_x", "pk_test_x"],
     ]) {
       use(secret, publishable);
       expect(stripeKey()).toBeNull();
