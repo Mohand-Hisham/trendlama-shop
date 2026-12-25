@@ -58,6 +58,7 @@ export const priceOrder = (request: OrderRequest, products: Product[]): { order:
       promo,
       totals: getTotals(lines, promo),
       delivery: { ...request.delivery, email: request.delivery.email.toLowerCase() },
+      ...(request.payment && { paidWith: "stripe" as const }),
     },
   };
 };

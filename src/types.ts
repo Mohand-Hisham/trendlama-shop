@@ -86,6 +86,11 @@ export const orderRequestSchema = z.object({
     .max(50),
   promo: z.string().max(20).nullable(),
   delivery: deliverySchema,
+  /** The Stripe payment that goes with it. Left out for the demo card. */
+  payment: z
+    .string()
+    .regex(/^pi_\w{1,250}$/)
+    .optional(),
 });
 export type OrderRequest = z.infer<typeof orderRequestSchema>;
 
@@ -99,6 +104,8 @@ export type Order = {
   promo: string | null;
   totals: Totals;
   delivery: DeliveryDetails;
+  /** Left out for the demo card. */
+  paidWith?: "stripe";
 };
 
 export const loginSchema = z.object({

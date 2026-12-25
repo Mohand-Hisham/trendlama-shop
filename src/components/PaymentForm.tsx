@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import Link from "next/link";
 import { useForm } from "react-hook-form";
 import {
   type CardDetails,
@@ -10,10 +9,10 @@ import {
   formatExpiry,
   testCard,
 } from "@/lib/card";
-import { formatPrice } from "@/lib/pricing";
 import Field from "./Field";
+import PayButton from "./PayButton";
 
-type Props = { total: number; problem: string; onPaid: () => Promise<void> };
+type Props = { total: number; problem: string; onPaid: () => Promise<unknown> };
 
 const PaymentForm = ({ total, problem, onPaid }: Props) => {
   const {
@@ -83,17 +82,7 @@ const PaymentForm = ({ total, problem, onPaid }: Props) => {
         error={errors.holder?.message}
         {...register("holder")}
       />
-      {problem && (
-        <p role="alert" className="font-medium text-sale sm:col-span-2">
-          {problem}{" "}
-          <Link href="/cart" className="text-ink underline underline-offset-4">
-            Go to your bag
-          </Link>
-        </p>
-      )}
-      <button disabled={isSubmitting} className="btn btn-dark min-h-14 sm:col-span-2">
-        {isSubmitting ? "Placing your order…" : `Pay ${formatPrice(total)}`}
-      </button>
+      <PayButton total={total} problem={problem} busy={isSubmitting} />
     </form>
   );
 };

@@ -4,6 +4,9 @@ import type { FindOrder, Order, OrderRequest, Product, Review, ReviewRequest, Re
 /** Something the shopper can fix, with the words to show them. */
 export type Problem = { problem: string };
 
+/** Takes the money for an order, or says why that isn't possible. */
+export type Pay = (order: Order) => Promise<Problem | void>;
+
 export type Shop = {
   /** One page of the product list, how many there are in all, and the filters that make sense. */
   find: (filters: Filters, limit: number) => Promise<Found>;
@@ -11,8 +14,8 @@ export type Shop = {
   byIds: (ids: number[]) => Promise<Product[]>;
   related: (product: Product, count?: number) => Promise<Product[]>;
   allIds: () => Promise<number[]>;
-  /** Checks prices and stock, takes the stock and saves the order: all of it or nothing. */
-  placeOrder: (request: OrderRequest, user?: string) => Promise<{ order: Order } | Problem>;
+  /** Checks prices and stock, takes the stock, saves the order and gets paid: all of it or nothing. */
+  placeOrder: (request: OrderRequest, user?: string, pay?: Pay) => Promise<{ order: Order } | Problem>;
   findOrder: (wanted: FindOrder) => Promise<Order | null>;
   /** What someone ordered while logged in, newest first. */
   ordersOf: (user: string) => Promise<Order[]>;

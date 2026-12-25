@@ -8,4 +8,5 @@ Adapted from the Nike analysis on [getdesign.md](https://getdesign.md/nike/desig
 - **Red is for money off and errors only.** `sale` (#d30005).
 - **Type.** Inter for everything. Anton, in capitals, for the home headline only.
 - **Shapes.** Buttons and chips are pills. Photos are square-cornered. Inputs and size buttons have an 8px radius.
+- **Stripe's fields** copy the look of `Field`. They sit in a frame that can't read our CSS, so their colours and sizes are repeated in `src/lib/stripe.ts`.
 - **Touch.** Controls are at least 44px tall. Colour swatches are 36px with a 20px dot.

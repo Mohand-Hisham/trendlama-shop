@@ -96,8 +96,11 @@ const OrderDetails = ({
       </h1>
       {isNew ? (
         <p className="mt-3 text-lg">
-          Your order <strong className="font-semibold">{order.number}</strong> is placed. This is a
-          demo, so no card was charged and no email was sent to {delivery.email}. Keep the number to
+          Your order <strong className="font-semibold">{order.number}</strong> is placed.{" "}
+          {order.paidWith === "stripe"
+            ? "Stripe took the payment in test mode, so no real money moved"
+            : "This is a demo, so no card was charged"}{" "}
+          and no email was sent to {delivery.email}. Keep the number to
           find the order again or to review what you bought.
           {session && " You can also find it in your account."}
         </p>

@@ -2,10 +2,13 @@ export const SHIPPING_FEE = 10;
 export const FREE_SHIPPING_FROM = 100;
 export const PROMO_CODES: Record<string, number> = { TREND10: 0.1 };
 
-const cents = (amount: number) => Math.round(amount * 100);
+/** What Stripe calls the currency below. */
+export const CURRENCY = "usd";
+
+export const cents = (amount: number) => Math.round(amount * 100);
 
 export const formatPrice = (amount: number) =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount);
+  new Intl.NumberFormat("en-US", { style: "currency", currency: CURRENCY }).format(amount);
 
 export const findPromo = (code: string) => {
   const key = code.trim().toUpperCase();

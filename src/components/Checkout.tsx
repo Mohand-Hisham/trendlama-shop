@@ -5,21 +5,28 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
-import { placeOrder } from "@/lib/api";
+import { placeOrder, startPayment } from "@/lib/api";
 import { useSession } from "@/lib/auth";
-import { getTotals } from "@/lib/pricing";
+import { cents, getTotals } from "@/lib/pricing";
 import { useBag, useBagItems, useMounted } from "@/stores/bag";
 import { useCheckout } from "@/stores/checkout";
 import { useProducts } from "@/stores/products";
 import EmptyState from "./EmptyState";
 import Loading from "./Loading";
 import OrderSummary from "./OrderSummary";
+import PaymentChoice, { type PayWith } from "./PaymentChoice";
 import PaymentForm from "./PaymentForm";
 import ShippingForm from "./ShippingForm";
+import StripeForm from "./StripeForm";
 
 const STEPS = ["Delivery", "Payment"];
 
-const Checkout = () => {
+type Props = {
+  /** The public key of Stripe, when the shop has one. */
+  stripeKey: string | null;
+};
+
+const Checkout = ({ stripeKey }: Props) => {
   const mounted = useMounted();
   const router = useRouter();
   const wantsPayment = useSearchParams().get("step") === "payment";
@@ -27,6 +34,7 @@ const Checkout = () => {
   const { items, ready, failed } = useBagItems();
   const { delivery, setDelivery, finish } = useCheckout();
   const [problem, setProblem] = useState("");
+  const [payWith, setPayWith] = useState<PayWith>(stripeKey ? "stripe" : "demo");
   // One id for the whole checkout, so paying twice by accident places one order.
   const requestId = useRef("");
   const load = useProducts((state) => state.load);
@@ -43,25 +51,44 @@ const Checkout = () => {
   // Payment needs an address, even if someone opens the payment link directly.
   const step = wantsPayment && delivery ? 1 : 0;
 
-  const pay = async () => {
-    if (!delivery) return;
-    setProblem("");
+  const { total } = getTotals(items, promo);
+
+  const request = () => {
     requestId.current ||= crypto.randomUUID();
-    const result = await placeOrder({
+    return {
       requestId: requestId.current,
       lines: items.map(({ id, size, color, quantity }) => ({ id, size, color, quantity })),
       promo,
-      delivery,
-    });
+      delivery: delivery!,
+    };
+  };
+
+  // Prices or stock may have changed, so show the latest.
+  const refuse = (words: string) => {
+    setProblem(words);
+    void load(items.map(({ id }) => id));
+  };
+
+  /** Prepares a Stripe payment, but only for the total on the button. */
+  const prepare = async () => {
+    const result = await startPayment(request());
+    if ("problem" in result) return refuse(result.problem);
+    if (result.amount !== cents(total)) return refuse("The total changed. Check it and pay again.");
+    return result.clientSecret;
+  };
+
+  /** Places the order. False when the payment that came with it can't be used again. */
+  const pay = async (payment?: string) => {
+    setProblem("");
+    const result = await placeOrder({ ...request(), payment });
     if ("problem" in result) {
-      setProblem(result.problem);
-      // Prices or stock may have changed, so show the latest.
-      void load(items.map(({ id }) => id));
-      return;
+      refuse(result.problem);
+      return !result.released;
     }
     finish(result.order);
     router.push("/order");
     clear();
+    return true;
   };
 
   return (
@@ -109,7 +136,27 @@ const Checkout = () => {
                 Change
               </Link>
             </div>
-            <PaymentForm total={getTotals(items, promo).total} problem={problem} onPaid={pay} />
+            {stripeKey && (
+              <PaymentChoice
+                value={payWith}
+                onChange={(way) => {
+                  setProblem("");
+                  setPayWith(way);
+                }}
+              />
+            )}
+            {stripeKey && payWith === "stripe" ? (
+              <StripeForm
+                stripeKey={stripeKey}
+                total={total}
+                problem={problem}
+                onProblem={setProblem}
+                onStart={prepare}
+                onPaid={pay}
+              />
+            ) : (
+              <PaymentForm total={total} problem={problem} onPaid={() => pay()} />
+            )}
           </div>
         )}
         <OrderSummary>

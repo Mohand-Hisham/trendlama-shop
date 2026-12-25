@@ -13,6 +13,8 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.1",
+    "@stripe/react-stripe-js": "^8.0.1",
+    "@stripe/stripe-js": "^10.5.1",
     "better-auth": "^1.7.31",
     "lucide-react": "^0.535.0",
     "mongodb": "^7.10.1",
@@ -22,6 +24,7 @@
     "react-hook-form": "^7.61.1",
     "react-toastify": "^11.0.5",
     "server-only": "^0.0.1",
+    "stripe": "^23.4.0",
     "zod": "^4.0.14",
     "zustand": "^5.0.7"
   },

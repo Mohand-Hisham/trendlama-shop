@@ -13,13 +13,14 @@ const toProduct = (doc: ProductDoc): Product => {
   void search;
   return { id: _id, ...product };
 };
-const toOrder = ({ number, placedAt, lines, promo, totals, delivery }: WithId<OrderDoc>): Order => ({
+const toOrder = ({ number, placedAt, lines, promo, totals, delivery, paidWith }: WithId<OrderDoc>): Order => ({
   number,
   placedAt: placedAt.toISOString(),
   lines,
   promo,
   totals,
   delivery,
+  ...(paidWith && { paidWith }),
 });
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -151,7 +152,7 @@ export const createMongoShop = (db: Db): Shop => {
         .map(({ _id }) => _id)
         .toArray(),
 
-    placeOrder: async (request, user) => {
+    placeOrder: async (request, user, pay) => {
       const before = await orders.findOne({ requestId: request.requestId });
       if (before) return { order: toOrder(before) };
       try {
@@ -182,14 +183,19 @@ export const createMongoShop = (db: Db): Shop => {
               },
               { session },
             );
+            // Last, so the money is only taken when nothing else can go wrong.
+            const unpaid = await pay?.(order);
+            if (unpaid) throw new Stop(unpaid);
             return { order };
           }),
         );
       } catch (error) {
-        if (error instanceof Stop) return error.reason;
-        // The same checkout was sent twice at once. The other one won.
-        const winner = isDuplicate(error) && (await orders.findOne({ requestId: request.requestId }));
+        const stopped = error instanceof Stop;
+        if (!stopped && !isDuplicate(error)) throw error;
+        // The same checkout was sent twice at once. The other one won, maybe with the last item.
+        const winner = await orders.findOne({ requestId: request.requestId });
         if (winner) return { order: toOrder(winner) };
+        if (stopped) return error.reason;
         throw error;
       }
     },

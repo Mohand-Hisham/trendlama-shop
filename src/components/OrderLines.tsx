@@ -4,7 +4,7 @@ import { formatPrice } from "@/lib/pricing";
 import type { Order } from "@/types";
 
 /** What was ordered, what it cost and where it goes. */
-const OrderLines = ({ order: { lines, totals, delivery } }: { order: Order }) => (
+const OrderLines = ({ order: { lines, totals, delivery, paidWith } }: { order: Order }) => (
   <>
     <ul className="border-t border-line">
       {lines.map((line) => (
@@ -42,6 +42,7 @@ const OrderLines = ({ order: { lines, totals, delivery } }: { order: Order }) =>
     </dl>
     <p className="mt-6 text-mute">
       Delivering to {delivery.address}, {delivery.city}
+      {paidWith === "stripe" && <span className="block">Paid with Stripe in test mode</span>}
     </p>
   </>
 );

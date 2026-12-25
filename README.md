@@ -4,7 +4,7 @@ A clothing store built with Next.js, with 230 products for women, men and kids. 
 
 **Live demo:** https://trendlama-shop.vercel.app/
 
-> This is a portfolio project. Orders are saved, but the payment step is a demo: no card is charged and nothing is shipped.
+> This is a portfolio project. Orders are saved, but payments run in Stripe's test mode or with a demo card: no real money moves and nothing is shipped.
 
 ## Features
 
@@ -15,7 +15,8 @@ A clothing store built with Next.js, with 230 products for women, men and kids. 
 - **Product page:** a photo per colour, size selection with a clear error if it is missing, quantity, add to bag or buy now.
 - **Bag:** change quantities, remove with undo, apply a promo code (`TREND10`) and see how far you are from free shipping. Saved in the browser as references, so names and prices always come from the catalog.
 - **Guest checkout:** delivery, then payment. The address survives a refresh and card details are never stored.
-- **Card checks:** number checksum, expiry date and security code, with a one-click test card.
+- **Pay with Stripe:** Stripe's own card fields, styled like the rest of the shop. In test mode, so no real money moves. Optional.
+- **Demo card:** number checksum, expiry date and security code, with a one-click test card.
 - **Accounts:** sign up with an email and password or with Google, see your orders, change your name or password, connect Google, delete the account. Optional: guests can still check out.
 - **Orders:** saved in MongoDB with an order number. Shoppers can find an order again with the number and their email.
 - **Live stock:** every size of every colour has its own stock. Sizes that ran out can't be chosen, and the bag says so when something sold out in the meantime.
@@ -30,11 +31,12 @@ A clothing store built with Next.js, with 230 products for women, men and kids. 
 | Framework | Next.js 15 (App Router) and React 19 |
 | Database | MongoDB with the official Node.js driver |
 | Accounts | Better Auth: email and password, Google, sessions in MongoDB |
+| Payments | Stripe Payment Element, in test mode |
 | Language | TypeScript |
 | Styling | Tailwind CSS v4, rules in `DESIGN.md` |
 | State | Zustand with `persist`: bag, saved items, checkout |
 | Forms and validation | React Hook Form and Zod |
-| Tests | Vitest: 69 tests for products, search, totals, bag, forms, orders, stock, reviews and accounts |
+| Tests | Vitest: 83 tests for products, search, totals, bag, forms, orders, payments, stock, reviews and accounts |
 | Hosting | Vercel |
 
 ## Project structure
@@ -45,7 +47,7 @@ src/
   components/   UI, one component per file
   data/         The range the shop starts with
   lib/          Search and filters, pricing, card checks, calls to the API
-  server/       The shop itself: MongoDB, a copy in memory, orders and stock
+  server/       The shop itself: MongoDB, a copy in memory, orders, stock and Stripe
   stores/       Zustand stores
 scripts/        Fill the database
 tests/          Vitest
@@ -69,6 +71,17 @@ tests/          Vitest
 - **Filters run in the database,** with an aggregation that finds which sizes, colours and categories are worth showing.
 
 Without a connection string the shop runs on the built-in range in memory, so it works right after cloning. If the database can't be reached, people can still look around, and checkout explains that it isn't possible right now.
+
+## How paying with Stripe works
+
+1. The browser sends the bag. The server works out the total and prepares a payment for exactly that amount.
+2. The card goes straight to Stripe, which asks the bank to **hold** the money. Card details never reach the shop.
+3. The server takes the stock, saves the order and, as the last step, takes the money. All of it or nothing.
+
+- **No order, no charge.** If something sold out while paying, the hold is let go. If the shopper closes the page, nobody takes the money and the hold ends by itself.
+- **One payment, one order.** A payment only counts for the checkout it was made for, and only for the right amount.
+- **Trying again is safe.** If the connection drops after paying, the next try uses the same payment.
+- **Test keys only.** Nothing is shipped, so live keys are ignored and Stripe stays off.
 
 ## How accounts are kept safe
 
@@ -116,6 +129,14 @@ https://YOUR-DOMAIN/api/auth/callback/google
 ```
 
 Then set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Without them the button is hidden and email login still works.
+
+### Stripe
+
+1. Create a free [Stripe](https://dashboard.stripe.com/register) account and stay in test mode.
+2. Copy the two [test keys](https://dashboard.stripe.com/test/apikeys), and set `STRIPE_SECRET_KEY` (starts with `sk_test_`) and `STRIPE_PUBLISHABLE_KEY` (starts with `pk_test_`) in `.env.local`, or in the project settings on Vercel.
+3. Build or deploy again, because the checkout page is made during the build.
+
+Pay with `4242 4242 4242 4242`, any future date and any code. Other cards to try: `4000 0025 0000 3155` asks for a bank check, and `4000 0000 0000 9995` is declined. Without the keys the checkout only offers the demo card.
 
 The database tests need a server with transactions, so a replica set or an Atlas cluster. They use their own database and delete it afterwards:
 

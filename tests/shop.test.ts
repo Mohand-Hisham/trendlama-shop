@@ -8,7 +8,7 @@ import { createMongoShop } from "@/server/mongo";
 import { seed } from "@/server/seed";
 import { stockedProducts } from "@/server/stock";
 import type { Shop } from "@/server/types";
-import { type OrderRequest, orderRequestSchema, reviewRequestSchema } from "@/types";
+import { type Order, type OrderRequest, orderRequestSchema, reviewRequestSchema } from "@/types";
 
 const products = stockedProducts();
 const filters = (query: string) => readFilters(new URLSearchParams(query));
@@ -133,6 +133,38 @@ const behavesLikeAShop = (open: () => Shop) => {
     expect(await left(plenty)).toBe(before - 1);
   });
 
+  it("asks for the money last, and keeps nothing when it isn't paid", async () => {
+    const before = await left(plenty);
+    const body = request([{ ...plenty.line, quantity: 2 }], { payment: "pi_1" });
+    expect(await shop.placeOrder(body, "mona", async () => ({ problem: "No money" }))).toEqual({
+      problem: "No money",
+    });
+    const broken = shop.placeOrder(body, "mona", async () => {
+      throw new Error("Stripe is down");
+    });
+    await expect(broken).rejects.toThrow("Stripe is down");
+    expect(await left(plenty)).toBe(before);
+    expect(await shop.ordersOf("mona")).toEqual([]);
+
+    // The same checkout can still be paid after that, and is only paid once.
+    const asked: string[] = [];
+    const pay = async ({ number }: Order) => void asked.push(number);
+    const placed = await shop.placeOrder(body, "mona", pay);
+    expect(placed).toMatchObject({ order: { paidWith: "stripe" } });
+    expect(await shop.placeOrder(body, "mona", pay)).toEqual(placed);
+    expect(await shop.ordersOf("mona")).toEqual("order" in placed && [placed.order]);
+    expect(asked).toHaveLength(1);
+    expect(await left(plenty)).toBe(before - 2);
+  });
+
+  it("never asks for money when something sold out", async () => {
+    let asked = false;
+    const pay = async () => void (asked = true);
+    const body = request([{ ...gone.line, quantity: 1 }], { payment: "pi_1" });
+    expect(await shop.placeOrder(body, undefined, pay)).toHaveProperty("problem");
+    expect(asked).toBe(false);
+  });
+
   it("refuses more than there is, and then takes nothing", async () => {
     const before = await left(plenty);
     const lines = [
@@ -220,6 +252,23 @@ describe.skipIf(!uri)("shop in MongoDB", () => {
     await expect(
       collections(db).products.updateOne({ _id: plenty.product.id }, { $inc: { "stock.0.left": -500 } }),
     ).rejects.toThrow(/validation/);
+  });
+
+  it("gives both tries the same order when the last ones are paid twice at once", async () => {
+    const body = request([{ ...few.line, quantity: few.left }], { payment: "pi_1" });
+    let taken = 0;
+    const pay = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      taken += 1;
+    };
+    const mongo = createMongoShop(db);
+    const [a, b] = await Promise.all([
+      mongo.placeOrder(body, undefined, pay),
+      mongo.placeOrder(body, undefined, pay),
+    ]);
+    expect(a).toHaveProperty("order");
+    expect(b).toEqual(a);
+    expect(taken).toBe(1);
   });
 
   it("can be seeded again: stock is full, orders stay, old products go", async () => {

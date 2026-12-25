@@ -14,6 +14,8 @@ const WORDS: Record<string, string> = {
   access_denied: "You closed Google before finishing. Try again when you're ready.",
 };
 
+export const STRIPE_OFF = "Stripe isn't available right now. Pay with the demo card instead.";
+
 /** What went wrong, in words for shoppers. */
 export const sayProblem = (code?: string, status?: number) => {
   if (status === 429) return "That was a lot of tries. Wait a few minutes and try again.";

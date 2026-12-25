@@ -28,6 +28,22 @@ export const createMemoryShop = (products = stockedProducts()): Shop => {
       (order) => order.number === number && order.delivery.email === email.toLowerCase(),
     ) ?? null;
 
+  /** With -1 it puts the stock back. */
+  const takeStock = ({ lines }: Order, times: 1 | -1) => {
+    for (const { id, color, size, quantity } of lines) {
+      const product = products.find((item) => item.id === id)!;
+      // A new object each time, so a page that holds the old one doesn't change under it.
+      products[products.indexOf(product)] = {
+        ...product,
+        stock: product.stock.map((item) =>
+          item.color === color && item.size === size
+            ? { ...item, left: item.left - quantity * times }
+            : item,
+        ),
+      };
+    }
+  };
+
   return {
     find: async (filters, limit) => {
       const found = filterProducts(products, filters);
@@ -40,26 +56,28 @@ export const createMemoryShop = (products = stockedProducts()): Shop => {
     byIds: async (ids) => ids.flatMap((id) => products.find((product) => product.id === id) ?? []),
     related: async (product, count = 4) => relatedTo(products, product, count),
     allIds: async () => products.map(({ id }) => id),
-    placeOrder: async (request, user) => {
+    placeOrder: async (request, user, pay) => {
       const before = orders.get(request.requestId);
       if (before) return { order: before };
       const result = priceOrder(request, products);
       if ("problem" in result) return result;
-      for (const { id, color, size, quantity } of result.order.lines) {
-        const product = products.find((item) => item.id === id)!;
-        // A new object each time, so a page that holds the old one doesn't change under it.
-        products[products.indexOf(product)] = {
-          ...product,
-          stock: product.stock.map((item) =>
-            item.color === color && item.size === size
-              ? { ...item, left: item.left - quantity }
-              : item,
-          ),
-        };
+      const { order } = result;
+      takeStock(order, 1);
+      orders.set(request.requestId, order);
+      if (user) owners.set(order, user);
+      const undo = () => {
+        takeStock(order, -1);
+        orders.delete(request.requestId);
+      };
+      try {
+        const unpaid = await pay?.(order);
+        if (!unpaid) return result;
+        undo();
+        return unpaid;
+      } catch (error) {
+        undo();
+        throw error;
       }
-      orders.set(request.requestId, result.order);
-      if (user) owners.set(result.order, user);
-      return result;
     },
     findOrder,
     ordersOf: async (user) => [...orders.values()].filter((o) => owners.get(o) === user).reverse(),
